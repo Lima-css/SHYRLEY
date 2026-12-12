@@ -1851,7 +1851,7 @@
         return false;
       }
       markTicketAsGreeted(initialSot, initialTicketNum, activeConvId);
-    } else {
+    } else if (greetingAlreadyPresent) {
       markTicketAsGreeted(initialSot, initialTicketNum, activeConvId);
       showToast(`Saludo ya enviado previamente. Evaluando 2° mensaje...`, "info");
     }
@@ -2565,7 +2565,7 @@
         } else {
           return false;
         }
-      } else {
+      } else if (alreadyGreeted) {
         markTicketAsGreeted(dPre?.sot || null, tNum, convId);
       }
 
@@ -3133,6 +3133,7 @@
       classification: 'efectivo', motivo: 'completado', defaultClosure: true, obs: '', obsEdited: false, obsDirty: false, obsAuto: false, rejectionReason: '', closureDrafts: { completado: null, irrelevante: null },
       qStart: null, state: 'idle', cancelled: false, msg: '',
       updated: Date.now(), lastScan: 0, busy: false, notifiedDue: false, classifiedAs: null,
+      lcFieldDrafts: {},
       qSource: null, stickyReply: false, pextType: null, authCode: null, authVoided: false, authSequenceNumber: null, authReclaimed: false
     };
   }
@@ -3148,6 +3149,7 @@
         if (f.state === 'closed') continue;
         const form = Object.assign(shyNewForm(tNum), f, { busy: false, obsDirty: true });
         if (!form.closureDrafts || typeof form.closureDrafts !== 'object') form.closureDrafts = { completado: null, irrelevante: null };
+        if (!form.lcFieldDrafts || typeof form.lcFieldDrafts !== 'object') form.lcFieldDrafts = {};
         // Migración: la plantilla de versiones anteriores corresponde al estado guardado.
         if (f.obs && !form.closureDrafts[f.motivo === 'irrelevante' ? 'irrelevante' : 'completado']) {
           form.closureDrafts[f.motivo === 'irrelevante' ? 'irrelevante' : 'completado'] = shySnapshot(form);
@@ -3169,6 +3171,7 @@
           conversationid: f.conversationid, classification: f.classification, motivo: f.motivo,
           obs: f.obs, obsEdited: f.obsEdited, obsAuto: f.obsAuto, rejectionReason: f.rejectionReason, closureDrafts: f.closureDrafts, obsCapturedKey: f.obsCapturedKey, obsEditedAt: f.obsEditedAt, qStart: f.qStart, state: f.state,
           cancelled: f.cancelled, updated: f.updated, notifiedDue: f.notifiedDue,
+          lcFieldDrafts: f.lcFieldDrafts,
           qSource: f.qSource, stickyReply: f.stickyReply, pextType: f.pextType, defaultClosure: f.defaultClosure,
           authCode: f.authCode, authVoided: f.authVoided,
           authSequenceNumber: f.authSequenceNumber, authReclaimed: f.authReclaimed
@@ -3956,8 +3959,8 @@
     traslado: ['TICKET: {TICKET}', TPL_HEAD + 'TRASLADO EXTERNO', 'EQUIPOS ACTIVADOS: ', '', 'ESTADO:  ACTIVADO', TPL_WHO].join('\n'),
     traslado_interno: ['TICKET: {TICKET}', TPL_HEAD + 'TRASLADO INTERNO', 'EQUIPOS ACTIVADOS: ', '', 'ESTADO:  ACTIVADO', TPL_WHO].join('\n'),
     desactivacion_mesh: ['TICKET: {TICKET}', TPL_HEAD + 'DESACTIVACION MESH', 'SERIE REPETIDOR: ', 'ESTADO: ATENDIDO', TPL_WHO].join('\n'),
-    cintillo_hfc: ['TICKET: {TICKET}', TPL_HEAD + 'CONSULTA DE CINTILLOS HFC', 'PLANO: ', 'TAP:   X   SATURADO', TPL_WHO].join('\n'),
-    cintillo_ftth: ['TICKET: {TICKET}', TPL_HEAD + 'CONSULTA DE CINTILLOS FTTH', 'PLANO: ', 'FAT    SATURADO', TPL_WHO].join('\n'),
+    cintillo_hfc: ['TICKET: {TICKET}', TPL_HEAD + 'CONSULTA DE CINTILLOS HFC', 'PLANO: ', 'DETALLE CINTILLOS: ', TPL_WHO].join('\n'),
+    cintillo_ftth: ['TICKET: {TICKET}', TPL_HEAD + 'CONSULTA DE CINTILLOS FTTH', 'PLANO: ', 'DETALLE CINTILLOS: ', TPL_WHO].join('\n'),
 
     // ---- Derivación a PEXT · FTTH ----
     pext_ftth_sin: [
@@ -4007,6 +4010,11 @@
   }
   function tplGetRaw(key) {
     const c = tplLoadCustom();
+    const legacy = {
+      cintillo_hfc: ['TICKET: {TICKET}', TPL_HEAD + 'CONSULTA DE CINTILLOS HFC', 'PLANO: ', 'TAP:   X   SATURADO', TPL_WHO].join('\n'),
+      cintillo_ftth: ['TICKET: {TICKET}', TPL_HEAD + 'CONSULTA DE CINTILLOS FTTH', 'PLANO: ', 'FAT    SATURADO', TPL_WHO].join('\n')
+    };
+    if (legacy[key] && c[key] === legacy[key]) { delete c[key]; tplSaveCustom(c); }
     return (typeof c[key] === 'string' && c[key].trim()) ? c[key] : (TPL_DEFAULTS[key] || '');
   }
 
@@ -4096,28 +4104,34 @@
   // "Cambio de plan/equipo", "Traslado" y "Mesh" no se aceptan como
   // submotivos independientes para generar plantillas.
   function tplKeyFromText(sub, servicio, full) {
-    if (!sub) return null;
+    const intent = `${sub||''} ${servicio||''}`;
+    if (!intent.trim()) return null;
     const kind = tplServiceKind(servicio);
 
-    if (/reenvio/.test(sub)) return 'reenvio';
-    if (/(?:generar|generacion)(?:\s+de)?(?:\s+sot)?\s+(?:mantto|manto|mantenimiento)/.test(sub)) return 'mantto';
-    if (/derivacion\s+(?:a\s+)?pext|derivacion\s+a\s+planta\s+externa/.test(sub)) {
+    if (/reenvio/.test(intent)) return 'reenvio';
+    if (/cambio\s+de\s+plan/.test(intent)) return 'plan';
+    if (/cambio\s+de\s+equipo/.test(intent)) return 'equipo';
+    if (/traslado\s+interno/.test(intent)) return 'traslado_interno';
+    if (/traslado\s+externo|traslado/.test(intent)) return 'traslado';
+    if (/registro\s+(?:de\s+)?equipo/.test(intent)) return 'registro';
+    if (/(?:generar|generacion)(?:\s+de)?(?:\s+sot)?\s+(?:mantto|manto|mantenimiento)/.test(intent)) return 'mantto';
+    if (/derivacion\s+(?:a\s+)?pext|derivacion\s+a\s+planta\s+externa/.test(intent)) {
       const tech = tplTech(servicio, sub, full);
       return tech ? 'pext_' + tech : 'pext_?';
     }
-    if (/consulta\s+de\s+cintillos?/.test(sub)) {
+    if (/consulta\s+de\s+cintillos?/.test(intent)) {
       const tech = tplTech(servicio, sub, full);
       if (tech === 'hfc') return 'cintillo_hfc';
       if (tech === 'ftth') return 'cintillo_ftth';
       return 'cintillo_?';
     }
-    if (/registro\s+(?:de\s+)?(?:mesh|medh|repetidor(?:es)?)/.test(sub)) {
+    if (/registro\s+(?:de\s+)?(?:mesh|medh|repetidor(?:es)?)/.test(intent)) {
       if (kind === 'baja_accesorio') return 'desactivacion_mesh';
       // Registro de Mesh / Repetidor identifica la categoría incluso si
       // el campo Servicio usa un nombre diferente al de ENTREGA MESH.
       return 'mesh';
     }
-    if (/activaciones?/.test(sub)) {
+    if (/activaciones?|instalacion(?:es)?/.test(intent)) {
       switch (kind) {
         case 'plan': return 'plan';
         case 'equipo': return 'equipo';
@@ -4129,6 +4143,7 @@
         default: return 'activacion';
       }
     }
+    if (kind) return ({entrega_mesh:'mesh',accesorio:'mesh',baja_accesorio:'desactivacion_mesh'})[kind]||kind;
     return null;
   }
 
@@ -4427,7 +4442,7 @@
 
   function authRepeaterModel(raw, type = '') {
     const id = authIdentifier(raw);
-    if (/^ZTEY[A-Z0-9-]{3,}$/.test(id)) return 'ZXHN H3601P';
+    if (/^ZTE[Y0][A-Z0-9-]{3,}$/.test(id)) return 'ZXHN H3601P';
     // Una serie Huawei también puede ser de una ONT: solo sugerir K562E-10 en un campo de repetidor.
     if (type === 'REPETIDOR' && /^(?:4[A-Z0-9]{6,22}|HWTC[A-Z0-9]{6,19})$/.test(id)) return 'K562E-10';
     return '';
@@ -4535,7 +4550,59 @@
     render();
   }
 
-  function authEquipmentList(container, catalog, allowOcr = false) {
+  function lcSacNormalizeSerial(raw) {
+    return authIdentifier(String(raw||'').replace(/^(?:SN|S\s*\/\s*N|SERIE)\s*[:#=.-]?\s*/i,'')).replace(/[^A-Z0-9]/g,'').slice(0,16);
+  }
+  function lcSacIsOntSerial(value) {
+    return /^[45][A-Z0-9]{15}$/.test(value)||/^5A[A-F0-9]{13,14}$/.test(value);
+  }
+
+  function lcInitInlineSac(details, serial) {
+    const summary=document.createElement('summary');summary.textContent='Historial SAC';
+    const output=document.createElement('div');output.className='sy-inline-sac-output';output.textContent='Despliega para consultar el historial de esta ONT.';
+    details.append(summary,output);
+    let lastSerial='',sequence=0;
+    const run=async()=>{
+      const value=lcSacNormalizeSerial(serial.value);
+      if(!lcSacIsOntSerial(value)){output.textContent='Ingresa o escanea una serie ONT válida (16 caracteres; algunas ZTE usan 15).';return;}
+      if(lastSerial===value&&details.dataset.loaded==='true')return;
+      lastSerial=value;details.dataset.loaded='loading';const current=++sequence;output.textContent='Consultando historial SAC…';
+      let timer;
+      const response=await Promise.race([
+        chrome.runtime.sendMessage({action:'shyrleySacLookup',serial:value}).catch(()=>null),
+        new Promise(resolve=>{timer=setTimeout(()=>resolve({ok:false,status:'timeout'}),15000);})
+      ]);clearTimeout(timer);
+      if(current!==sequence)return;
+      if(!response?.ok){details.dataset.loaded='false';output.textContent=({no_tab:'Abre SAC e inicia sesión en otra pestaña.',auth:'La sesión SAC no está activa.',unexpected:'No se pudo interpretar el historial de SAC.',timeout:'SAC tardó demasiado. Intenta de nuevo.'})[response?.status]||'Falló la consulta de SAC.';return;}
+      const rows=Array.isArray(response.rows)?response.rows:[];output.replaceChildren();
+      if(!rows.length){output.textContent='Sin registros para esta serie.';details.dataset.loaded='true';return;}
+      rows.forEach(item=>{
+        const entry=document.createElement('div');entry.className='sy-inline-sac-entry';
+        const status=shyNorm(item.status||'');
+        const isFailed=/^(?:failed|failure|error|fallido|fallida|rechazado|rechazada)$/.test(status);
+        const isSuccess=/^(?:success|successful|exito|exitoso|exitosa|completado|completada|correcto|correcta)$/.test(status);
+        if(isFailed||isSuccess){
+          const light=document.createElement('img'),path=`assets/status-light-${isFailed?'red':'green'}16.png`;
+          light.src=getAssetUrl(path)||path;light.alt=isFailed?'Fallido':'Exitoso';light.className='sy-inline-sac-light';
+          light.width=16;light.height=16;entry.append(light);
+        }
+        const text=document.createElement('div');text.className='sy-inline-sac-text';
+        const action=document.createElement('strong');action.textContent=item.action||'Acción sin descripción';text.append(action);
+        const meta=document.createElement('span');meta.textContent=[item.date,item.status].filter(Boolean).join(' · ');text.append(meta);entry.append(text);output.append(entry);
+      });
+      details.dataset.loaded='true';
+    };
+    details.addEventListener('toggle',()=>{if(details.open)run();else ++sequence;});
+    return {update(type){
+      const valid=type.value==='ONT'&&lcSacIsOntSerial(lcSacNormalizeSerial(serial.value));
+      details.hidden=!valid;
+      const value=lcSacNormalizeSerial(serial.value);
+      if(details.open&&valid&&value!==lastSerial)run();
+      if(!valid){++sequence;lastSerial='';details.dataset.loaded='false';output.textContent='Despliega para consultar el historial de esta ONT.';}
+    }};
+  }
+
+  function authEquipmentList(container, catalog, allowOcr = false, allowInlineSac = false) {
     const types = {
       EMTA: [...new Set(catalog.modelos.hfc.flatMap(x => x.split(' / ')))],
       ONT: catalog.modelos.ftth,
@@ -4593,6 +4660,9 @@
       ua.placeholder = 'UA del deco HFC';
       ua.setAttribute('aria-label',ua.placeholder);
       serial.after(ua);
+      const inlineSac=allowInlineSac?document.createElement('details'):null;
+      if(inlineSac)inlineSac.className='sy-inline-sac';
+      const inlineSacActions=inlineSac?lcInitInlineSac(inlineSac,serial):null;
       const syncRole = () => {
         if (!plantillas) return;
         const first = rows.firstElementChild === row;
@@ -4647,6 +4717,7 @@
         else if (type.value === 'REPETIDOR' && options.includes(previousModel)) model.value = previousModel;
         else if (detected === type.value && hits.length === 1) model.value = hits[0];
         if (detected === type.value && hits.length > 1) model.options[0].text = 'Posibles: '+hits.join(' / ');
+        inlineSacActions?.update(type);
         syncRole();
       }
       serial.oninput = () => {
@@ -4668,6 +4739,7 @@
         const scan=document.createElement('button');scan.type='button';scan.className='sy-template-ocr';scan.textContent='🎯';scan.setAttribute('aria-label','Escanear equipo');scan.setAttribute('aria-pressed','false');scan.title='Arrastra un recuadro sobre la etiqueta; Esc para cancelar';
         scan.onclick=()=>lcOpenOcr(serial,type.value==='EMTA'?'MAC':type.value?'Serie':'equipo',ua,scan);row.append(scan);
       }
+      if(inlineSac)row.append(inlineSac);
       rows.append(row);
       update();
       return serial;
@@ -5266,12 +5338,12 @@
             <button type="button" id="sy-sac-close" aria-label="Cerrar SAC" title="Cerrar SAC">×</button>
           </header>
           <div class="sy-sac-body">
-            
-            
+            <div class="sy-sac-note"><span>Solo consulta</span> No modifica la plantilla.</div>
+            <p class="sy-sac-open-tip">Deja SAC abierto en otra pestaña o ventana de Edge.</p>
             <label for="sy-sac-serial">Serie de ONT</label>
-            <div class="sy-sac-search-row"><input id="sy-sac-serial" class="sy-auth-input" placeholder="Escribe o pega la serie" autocomplete="off" spellcheck="false" maxlength="35">
-              <button type="submit" id="sy-sac-search">Consultar</button>
-            </div>
+            <input id="sy-sac-serial" class="sy-auth-input" placeholder="Escribe o pega la serie" autocomplete="off" spellcheck="false" maxlength="35" aria-describedby="sy-sac-status">
+            <div class="sy-sac-search-actions"><button type="submit" id="sy-sac-search">Consultar</button><button type="button" id="sy-sac-clear">Limpiar</button></div>
+            <button type="button" id="sy-sac-scan" class="sy-sac-scan">🎯 Escanear ONT</button>
             <div id="sy-sac-filter-wrap" hidden><label for="sy-sac-filter">Filtrar historial</label><input id="sy-sac-filter" class="sy-auth-input" type="search" placeholder="Acción, fecha o estado" autocomplete="off"></div>
             <p id="sy-sac-status" role="status">Introduce una serie ONT.</p>
             <div class="sy-sac-scroll"><table id="sy-sac-table" hidden><thead><tr><th scope="col">Acción</th><th scope="col">Fecha</th></tr></thead><tbody id="sy-sac-body"></tbody></table></div>
@@ -5378,7 +5450,7 @@
           <section id="sy-template-assist" hidden>
             <label class="shy-label" for="sy-template-mode">Modo</label>
             <select class="tpl-select" id="sy-template-mode"><option value="simple">Solo plantilla</option><option value="fields">Autocompletado</option></select>
-            <div id="sy-template-fallback-wrap" hidden><label class="shy-label" for="sy-template-fallback">Tipo de gestión</label><select class="tpl-select" id="sy-template-fallback"></select></div>
+            <div id="sy-template-fallback-wrap"><label class="shy-label" for="sy-template-fallback">Plantilla / motivo</label><select class="tpl-select" id="sy-template-fallback"><option value="">Usar motivo detectado automáticamente</option></select><small class="sy-template-detected" id="sy-template-detected" aria-live="polite"></small></div>
             <div id="sy-template-fields" hidden></div>
           </section>
 
@@ -5582,6 +5654,7 @@
   }
   function tplResolvedKey(f) {
     if(!f)return null;
+    if(TPL_DEFS.some(x=>x.key===f.lcLocalTemplate))return f.lcLocalTemplate;
     const detected=tplDetect(f.ticketnum);
     if(Object.hasOwn(TPL_DEFAULTS,detected||''))return detected;
     if(detected==='pext_ftth'||detected==='pext_hfc'||detected==='pext_?'){
@@ -5690,6 +5763,7 @@
         (kind === 'UA' && job.kind !== 'UA') || typeof value !== 'string' || !/^[A-Z0-9:-]{7,24}$/.test(value)) return false;
     const id = authIdentifier(value);
     const chosen = kind === 'MAC' ? formattedCableMac(id) : id;
+    if (job.ontOnly && (kind !== 'Serie' || !lcSacIsOntSerial(chosen))) return false;
     if (!chosen || (kind === 'UA' && !/^\d{7,18}$/.test(chosen))) return false;
     job.input.value = chosen;
     job.input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -5775,8 +5849,11 @@
         if (lcApplySilentOcr(job,result)) {
           const equipment = job.detectedType ? ` · ${job.detectedType}${job.detectedModel ? `: ${job.detectedModel}` : ''}` : '';
           showToast(`${result.engine==='OCR.Space'?'OCR en nube aplicado':'Escaneo aplicado'}${equipment}. Revisa el resultado.`, 'info');
+          if (job.ontOnly) job.input.form?.requestSubmit();
         }
-        else showToast(job.kind==='MAC'
+        else showToast(job.ontOnly
+          ? 'No encontré una serie ONT válida (normalmente 16 caracteres). Elige otra imagen donde la etiqueta se vea nítida.'
+          : job.kind==='MAC'
             ? 'No pude leer la C MAC. Elige otra imagen donde la C MAC se vea nítida.'
             : 'No pude leer una serie clara. Elige otra imagen donde la etiqueta se vea nítida.', 'warning');
       } catch { showToast('No se pudo leer ese recorte. Intenta seleccionarlo otra vez.', 'warning'); }
@@ -5829,13 +5906,18 @@
     if(!visible){lcModes.rendered='';host.replaceChildren();return;}
     const auto=tplDetect(f.ticketnum);
     const wrap=document.getElementById('sy-template-fallback-wrap'), pick=document.getElementById('sy-template-fallback');
-    const needs=!auto||auto==='cintillo_?';
-    wrap.hidden=!needs;
-    if(needs){const signature=auto||'any';if(pick.dataset.group!==signature){
-      pick.dataset.group=signature;pick.replaceChildren(new Option('Selecciona una gestión…',''));
-      for(const item of TPL_DEFS.filter(x=>auto!=='cintillo_?'||x.key.startsWith('cintillo_')))pick.add(new Option(item.label,item.key));
-    } if(document.activeElement!==pick)pick.value=f.lcLocalTemplate||'';}
-    if(!needs&&f.lcLocalTemplate){f.lcLocalTemplate=null;}
+    const detectedLabel=TPL_DEFS.find(x=>x.key===auto)?.label || (String(auto||'').startsWith('pext_')?'Derivación PEXT (elige subtipo)':'Sin motivo detectado');
+    const status=document.getElementById('sy-template-detected');
+    if(status)status.textContent=`Detectado: ${detectedLabel}`;
+    wrap.hidden=false;
+    if(pick.dataset.ready!=='true'){
+      pick.replaceChildren(new Option('Usar motivo detectado automáticamente',''));
+      const groups=[['Operaciones',TPL_DEFS.filter(x=>!x.key.startsWith('pext_')&&x.key!=='mantto')],['Derivaciones PEXT',TPL_DEFS.filter(x=>x.key.startsWith('pext_'))],['Mantenimiento',TPL_DEFS.filter(x=>x.key==='mantto')]];
+      for(const [name,list] of groups){const optgroup=document.createElement('optgroup');optgroup.label=name;for(const item of list)optgroup.append(new Option(item.label,item.key));pick.append(optgroup);}
+      pick.dataset.ready='true';
+    }
+    const defaultPick=Object.hasOwn(TPL_DEFAULTS,auto||'')?auto:(auto?.startsWith('pext_')&&f.pextType?f.pextType:'');
+    if(document.activeElement!==pick)pick.value=f.lcLocalTemplate||defaultPick;
     const mode=document.getElementById('sy-template-mode');
     if(document.activeElement!==mode)mode.value=lcModes.mode;
     const key=tplResolvedKey(f);
@@ -5863,6 +5945,61 @@
     const base=tplBuild(key,f.ticketnum,tplGetName(),key.startsWith('pext_ftth_')||key==='mantto'?tplCollectText(f.ticketnum):'');
     const lines=base.split('\n'); const localDraft=f.lcFieldDrafts?.[key]||{};
     const catalog=lcModes.catalog;
+    if(key==='cintillo_hfc'||key==='cintillo_ftth'){
+      const isHfc=key==='cintillo_hfc', planoIndex=lines.findIndex(x=>/^PLANO:/i.test(x)), detailIndex=lines.findIndex(x=>/^DETALLE CINTILLOS:/i.test(x));
+      const planoRow=document.createElement('div');planoRow.className='sy-template-field';
+      const planoLabel=document.createElement('label');planoLabel.textContent='PLANO';
+      const planoInput=document.createElement('input');planoInput.className='sy-auth-input';planoInput.autocomplete='off';planoInput.value=typeof localDraft[planoIndex]==='string'?localDraft[planoIndex]:lines[planoIndex]?.split(':').slice(1).join(':').trim()||'';
+      planoRow.append(planoLabel,planoInput);host.append(planoRow);
+      const title=document.createElement('div');title.className='sy-template-field';title.textContent=isHfc?'TAP Y BORNE':'FAT';host.append(title);
+      const itemsHost=document.createElement('div');itemsHost.className='sy-cintillo-items';host.append(itemsHost);
+      const oldItems=localDraft[detailIndex]?.items;
+      const items=Array.isArray(oldItems)&&oldItems.length?oldItems.map(x=>({...x,numero:String(x.numero||''),borne:String(x.borne||''),status:x.status==='no_saturado'?'no_saturado':'saturado',cintillos:Array.isArray(x.cintillos)?x.cintillos.map(v=>String(v||'')):[]})):[{numero:'',borne:'',status:'saturado',cintillos:[]}];
+      const updateCintDraft=()=>{
+        if(!activeForm())return;
+        f.lcFieldDrafts||={};f.lcFieldDrafts[key]||={};
+        f.lcFieldDrafts[key][planoIndex]=planoInput.value;
+        f.lcFieldDrafts[key][detailIndex]={items:items.map(x=>({...x,cintillos:x.cintillos.slice()}))};
+        f.updated=Date.now();shySave();
+        lcSyncTemplateFromFields(f,key,lines,lcModes.entries,new Set(),signature);
+        lcRenderToaEquipment(lcToa.sot,lcToa.result,lcToa.busy);
+      };
+      planoInput.oninput=updateCintDraft;
+      const renderCintItems=()=>{
+        itemsHost.replaceChildren();
+        items.forEach((item,i)=>{
+          const card=document.createElement('fieldset');card.className='sy-cintillo-item';
+          const legend=document.createElement('legend');legend.textContent=`${isHfc?'TAP':'FAT'} #${i+1}`;card.append(legend);
+          const number=document.createElement('input');number.className='sy-auth-input';number.placeholder=isHfc?'Número de TAP':'Número de FAT';number.value=item.numero||'';
+          const numberLabel=document.createElement('label');numberLabel.textContent=isHfc?'TAP':'FAT';card.append(numberLabel,number);
+          let borne=null;
+          if(isHfc){const borneLabel=document.createElement('label');borneLabel.textContent='Borne';borne=document.createElement('input');borne.className='sy-auth-input';borne.placeholder='Número de borne';borne.value=item.borne||'';card.append(borneLabel,borne);}
+          const statusLabel=document.createElement('label');statusLabel.textContent='Estado';const status=document.createElement('select');status.className='tpl-select';
+          status.add(new Option('Saturado','saturado'));status.add(new Option('No saturado','no_saturado'));status.value=item.status==='no_saturado'?'no_saturado':'saturado';card.append(statusLabel,status);
+          const cintWrap=document.createElement('div');cintWrap.className='sy-cintillo-values';cintWrap.hidden=status.value==='saturado';
+          const cintList=document.createElement('div');cintWrap.append(cintList);
+          const renderCints=()=>{cintList.replaceChildren();item.cintillos.forEach((value,j)=>{
+            const row=document.createElement('div');row.className='sy-cintillo-value-row';const input=document.createElement('input');input.className='sy-auth-input';input.placeholder='Número de cintillo';input.value=value;
+            const remove=document.createElement('button');remove.type='button';remove.className='sy-cintillo-remove';remove.textContent='×';remove.title='Quitar cintillo';
+            input.oninput=()=>{item.cintillos[j]=input.value;updateCintDraft();};remove.onclick=()=>{item.cintillos.splice(j,1);renderCints();updateCintDraft();};row.append(input,remove);cintList.append(row);
+          });};renderCints();
+          const addCint=document.createElement('button');addCint.type='button';addCint.className='sy-template-ocr';addCint.textContent='+ Agregar cintillo';addCint.onclick=()=>{item.cintillos.push('');renderCints();updateCintDraft();};cintWrap.append(addCint);card.append(cintWrap);
+          const removeItem=document.createElement('button');removeItem.type='button';removeItem.className='sy-cintillo-remove-item';removeItem.textContent='Quitar '+(isHfc?'TAP':'FAT');removeItem.disabled=items.length===1;removeItem.onclick=()=>{items.splice(i,1);renderCintItems();updateCintDraft();};card.append(removeItem);
+          number.oninput=()=>{item.numero=number.value;updateCintDraft();};if(borne)borne.oninput=()=>{item.borne=borne.value;updateCintDraft();};
+          status.onchange=()=>{item.status=status.value;cintWrap.hidden=status.value==='saturado';updateCintDraft();};
+          itemsHost.append(card);
+        });
+      };
+      renderCintItems();
+      const addItem=document.createElement('button');addItem.type='button';addItem.className='sy-template-ocr';addItem.textContent=`+ Agregar ${isHfc?'TAP':'FAT'}`;addItem.onclick=()=>{items.push({numero:'',borne:'',status:'saturado',cintillos:[]});renderCintItems();updateCintDraft();};host.append(addItem);
+      lcModes.entries.push({index:planoIndex,label:'PLANO',state:()=>planoInput.value,get:()=>planoInput.value.trim()});
+      lcModes.entries.push({index:detailIndex,label:'',multiline:true,state:()=>({items:items.map(x=>({...x,cintillos:x.cintillos.slice()}))}),get:()=>items.filter(x=>x.numero.trim()||x.borne.trim()||x.cintillos.some(c=>c.trim())).map(x=>{
+        const number=x.numero.trim()||'?';const c=x.cintillos.map(v=>v.trim()).filter(Boolean).join(' / ')||'—';
+        if(isHfc)return `TAP #${number}${x.borne.trim()?` X ${x.borne.trim()}`:''} ${x.status==='no_saturado'?`NO SATURADO / ${c}`:'SATURADO'}`;
+        return `FAT #${number} ${x.status==='no_saturado'?`NO SATURADO / ${c}`:'SATURADO'}`;
+      }).join('\n')});
+      return;
+    }
     const LC_CONF=['ATENDIDO','PENDIENTE','PENDIENTE - DERIVADO A SISTEMAS','PENDIENTE - DERIVADO A SISTEMAS CATV','PENDIENTE - DERIVADO A CONMUTACION','PENDIENTE - INCIDENCIA PARCIAL EN APLICATIVO SGA','PENDIENTE - AVERIA MASIVA'];
     if(key==='reenvio'){
       const ci=lines.findIndex(x=>/^CONFORMIDAD:/i.test(x));
@@ -5902,6 +6039,32 @@
       }
       if(!parts||/^(?:N\. TICKET|TICKET|REALIZADO POR|ESTADO|CONFORMIDAD)$/i.test(parts[1]))return;
       const label=parts[1], equipment=/^EQUIPOS?\b/i.test(label);
+      if((key==='mesh'||key==='desactivacion_mesh')&&/^SERIE\s+REPETIDOR$/i.test(label)){
+        const group=document.createElement('div');group.className='sy-repeater-series';
+        const rowHost=document.createElement('div');rowHost.className='sy-repeater-series-list';group.append(rowHost);host.append(group);
+        const saved=Array.isArray(localDraft[index])?localDraft[index].map(v=>String(v||'')):[String(localDraft[index]||parts[2]||'')];
+        const values=saved.length?saved:[''];
+        const renderRows=()=>{
+          rowHost.replaceChildren();
+          values.forEach((value,i)=>{
+            const row=document.createElement('div');row.className='sy-repeater-series-row'+(i?' has-remove':'');
+            const field=document.createElement('input');field.className='sy-auth-input';field.autocomplete='off';field.spellcheck=false;field.placeholder='Serie del repetidor';field.setAttribute('aria-label',`Serie del repetidor ${i+1}`);field.value=value;
+            const scan=document.createElement('button');scan.type='button';scan.className='sy-template-ocr';scan.textContent='🎯';scan.setAttribute('aria-label',`Escanear repetidor ${i+1}`);scan.setAttribute('aria-pressed','false');scan.title='Arrastra un recuadro sobre la etiqueta del repetidor';scan.onclick=()=>lcOpenOcr(field,'Serie',null,scan);
+            row.append(field,scan);
+            if(i){const remove=document.createElement('button');remove.type='button';remove.className='sy-repeater-series-remove';remove.textContent='Quitar';remove.setAttribute('aria-label',`Quitar repetidor ${i+1}`);remove.onclick=()=>{values.splice(i,1);renderRows();persistAndUpdate();};row.append(remove);}
+            field.oninput=()=>{values[i]=field.value;};
+            rowHost.append(row);
+          });
+        };
+        renderRows();
+        const add=document.createElement('button');add.type='button';add.className='sy-repeater-series-add';add.textContent='+ Agregar repetidor';add.onclick=()=>{values.push('');renderRows();persistAndUpdate();rowHost.lastElementChild?.querySelector('input')?.focus();};group.append(add);
+        lcModes.entries.push({index,label,multiple:true,state:()=>values.slice(),get:()=>values.map(lcRepeaterFieldText).filter(Boolean).join('\n'),validate:()=>{
+          const missing=values.findIndex(v=>!String(v||'').trim());
+          if(missing>=0){rowHost.children[missing]?.querySelector('input')?.focus();return false;}
+          return true;
+        }});
+        return;
+      }
       if(equipment&&catalog){
         const group=document.createElement('fieldset');group.className='sy-tpl-equipment-group';
         const legend=document.createElement('legend');legend.textContent=label;group.append(legend);
@@ -5918,7 +6081,7 @@
         const box=document.createElement('div');box.id='sy-tpl-gear-'+index+(/retirar/i.test(label)?'-remove':'');
         if(['activacion','plan','reenvio'].includes(key)&&!/retirar/i.test(label))box.dataset.layout='plantillas';
         box.dataset.addLabel=/retirar/i.test(label)?'+ Retiro':/instalar/i.test(label)?'+ Instalación':'+ Equipo';group.append(box);host.append(group);
-        const list=authEquipmentList(box,catalog,true);list.reset();
+        const list=authEquipmentList(box,catalog,true,true);list.reset();
         const rows=()=>[...box.querySelectorAll('.sy-auth-equipment-row')];
         const history=Array.isArray(localDraft[index])?localDraft[index]:[];
         for(let j=1;j<history.length;j++)box.querySelector('.sy-auth-equipment-add').click();
@@ -5976,14 +6139,13 @@
     id('sy-toa-equipment-prepare').onclick=lcPrepareFromToa;
     id('sy-template-fallback').onchange=e=>{
       const f=locate();if(!lcCanEditFields(f))return;
-      const auto=tplDetect(f.ticketnum);if(auto&&auto!=='cintillo_?')return;
       const old=f.lcLocalTemplate||'';
       if(f.obsEdited&&String(f.obs||'').trim()&&!window.confirm('¿Cambiar la gestión y reemplazar el texto editado?')){e.target.value=old;return;}
-      if(e.target.value){f.obsEdited=false;f.obsAuto=true;}
-      else if(f.obsAuto&&!f.obsEdited){f.obs='';f.obsDirty=true;shySaveDraft(f);}
-      f.lcLocalTemplate=e.target.value||null;f.updated=Date.now();shySave();shyRender();
+      f.obsEdited=false;f.obsAuto=true;
+      f.lcLocalTemplate=e.target.value||null;f.updated=Date.now();
+      tplAutoFill(f);shySave();shyRender();
     };
-    const panel=id('sy-sac-panel'), toggle=id('sy-sac-toggle'), serial=id('sy-sac-serial'), filter=id('sy-sac-filter'), submit=id('sy-sac-search');
+    const panel=id('sy-sac-panel'), toggle=id('sy-sac-toggle'), serial=id('sy-sac-serial'), filter=id('sy-sac-filter'), submit=id('sy-sac-search'), clearButton=id('sy-sac-clear'), scanButton=id('sy-sac-scan');
     let rows=[], sequence=0, position=null, drag=null;
     const sacStatus=(message,state='idle')=>{panel.dataset.status=state;lcShowStatus('sy-sac-status',message);};
     const place=(x,y)=>{
@@ -6002,6 +6164,9 @@
     handle.onpointercancel=()=>{drag=null;reclamp();};
     window.addEventListener('resize',reclamp,{passive:true});
     if(typeof ResizeObserver!=='undefined')new ResizeObserver(reclamp).observe(panel);
+    const normalizeSacSerial=lcSacNormalizeSerial;
+    serial.oninput=()=>{const value=normalizeSacSerial(serial.value);if(serial.value!==value)serial.value=value;};
+    scanButton.onclick=()=>lcOpenOcr(serial,'Serie',null,scanButton,true);
     const close=()=>{++sequence;drag=null;panel.hidePopover();toggle.setAttribute('aria-expanded','false');serial.value='';filter.value='';rows=[];paint();submit.disabled=false;sacStatus('Introduce una serie ONT.');toggle.focus();};
     const paint=()=>{
       const body=id('sy-sac-body'), q=shyNorm(filter.value);body.replaceChildren();
@@ -6044,6 +6209,7 @@
       id('sy-sac-filter-wrap').hidden=!rows.length;
       return body.rows.length;
     };
+    clearButton.onclick=()=>{++sequence;serial.value='';filter.value='';rows=[];paint();submit.disabled=false;sacStatus('Introduce una serie ONT.');serial.focus();};
     toggle.onclick=()=>{
       if(panel.matches(':popover-open')){close();return;}
       if(isDisabledInThisTab)return;
@@ -6056,13 +6222,18 @@
     filter.oninput=()=>{const n=paint();if(rows.length)sacStatus(n?n+' de '+rows.length+' registros':'Ningún registro coincide con el filtro.',n?'ready':'empty');};
     panel.onsubmit=async e=>{
       e.preventDefault();if(submit.disabled||isDisabledInThisTab)return;
-      const value=authIdentifier(serial.value);
+      const value=normalizeSacSerial(serial.value);
       rows=[];filter.value='';paint();
-      if(!/^(?:[A-Z][A-Z0-9]{9,19}|(?:48575443|5A544547)[A-F0-9]{6,12})$/.test(value)||/^[A-F0-9]{12}$/.test(value)){sacStatus('Ingresa una serie ONT válida, no una MAC.','error');return;}
+      if(!lcSacIsOntSerial(value)){sacStatus(value.length<15?'La serie ONT está incompleta.':'La serie debe tener 16 caracteres (algunas ZTE usan 15) e iniciar con 4 o 5.','error');return;}
       serial.value=value;submit.disabled=true;const q=++sequence;sacStatus('Consultando historial…','loading');
-      const response=await chrome.runtime.sendMessage({action:'shyrleySacLookup',serial:value}).catch(()=>null);
+      let timer;
+      const response=await Promise.race([
+        chrome.runtime.sendMessage({action:'shyrleySacLookup',serial:value}).catch(()=>null),
+        new Promise(resolve=>{timer=setTimeout(()=>resolve({ok:false,status:'timeout'}),15000);})
+      ]);
+      clearTimeout(timer);
       if(q!==sequence)return;submit.disabled=false;
-      if(!response?.ok){sacStatus(({no_tab:'Abre SAC e inicia sesión en otra pestaña de Edge.',auth:'La sesión de SAC no está activa.',unexpected:'No encontré una tabla de historial reconocible en SAC.'})[response?.status]||'No se pudo consultar SAC en esta sesión.','error');return;}
+      if(!response?.ok){sacStatus(({no_tab:'Abre SAC e inicia sesión en otra pestaña de Edge.',auth:'La sesión de SAC no está activa.',unexpected:'No encontré una tabla de historial reconocible en SAC.',timeout:'SAC tardó demasiado. Revisa que la pestaña siga abierta e intenta otra vez.'})[response?.status]||'No se pudo consultar SAC en esta sesión.','error');return;}
       rows=Array.isArray(response.rows)?response.rows:[];paint();sacStatus(rows.length?rows.length+' registros · hasta 25 resultados':'Sin registros para esa serie.',rows.length?'ready':'empty');
     };
   }
