@@ -88,20 +88,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Clave de OCR.Space: se guarda solo en este navegador (chrome.storage.local), nunca en el código.
-  const keyInput = document.getElementById('ocr-key'), keySave = document.getElementById('ocr-key-save'), keyMsg = document.getElementById('ocr-key-msg');
-  if (keyInput && keySave) {
-    chrome.storage.local.get('shyrleyOcrSpaceKey').then(v => { if (v?.shyrleyOcrSpaceKey) keyInput.placeholder = 'Clave guardada (escribe para cambiarla)'; }).catch(() => {});
-    keySave.addEventListener('click', async () => {
-      const value = keyInput.value.trim();
-      if (value && !/^[A-Za-z0-9]{8,40}$/.test(value)) { keyMsg.innerText = 'La clave debe tener de 8 a 40 letras o números.'; return; }
-      if (value) await chrome.storage.local.set({ shyrleyOcrSpaceKey: value });
-      else await chrome.storage.local.remove('shyrleyOcrSpaceKey');
-      keyInput.value = '';
-      keyMsg.innerText = value ? 'Clave guardada.' : 'Clave borrada. El escaneo vuelve a ser solo local.';
-    });
-  }
-
   btnSetActive.addEventListener('click', () => {
     applyStateToTab(true);
   });
