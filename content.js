@@ -229,6 +229,11 @@
   }
 
   let isScanningQueue = !isDisabledInThisTab;
+  let isGreetingPaused = false;
+  chrome.storage.local.get(['shyrley_greeting_paused'], res => {
+    isGreetingPaused = Boolean(res?.shyrley_greeting_paused);
+    updateGreetingPauseUI();
+  });
   let isPausedForQuestion = false;
   let scannerLoopTimeout = null;
   let currentTicketIndex = 0;
@@ -1833,7 +1838,7 @@
       doesDomChatContainMessage(INITIAL_CONTACT_TEXT);
 
     // PASO 1: Enviar el saludo DE INMEDIATO (0s) SOLO si aún no fue enviado en este ticket
-    if (!greetingAlreadyPresent) {
+    if (!greetingAlreadyPresent && !isGreetingPaused) {
       showToast(`1/2 Enviando saludo inmediato...`, "info");
       if (badge) badge.innerText = ` Enviando saludo inmediato...`;
 
@@ -2538,7 +2543,7 @@
 
       // 3. PRIMORDIAL: Enviar 1° Saludo ("Hola Técnico, Procederemos con la atención") SÍ O SÍ primero
       let greetedNow = false;
-      if (!alreadyGreeted) {
+      if (!alreadyGreeted && !isGreetingPaused) {
         if (badge) {
           badge.innerText = `[2° Plano] Ticket #${tNum}: Enviando 1° Saludo...`;
         }
@@ -2702,6 +2707,15 @@
     if (cubeDot) {
       cubeDot.className = `sy-cube-dot ${isScanningQueue && !isDisabledInThisTab ? 'active' : 'paused'}`;
     }
+  }
+
+  function updateGreetingPauseUI() {
+    const button = document.getElementById('sy-btn-greeting-pause');
+    if (!button) return;
+    button.textContent = isGreetingPaused ? '▶' : '⏸';
+    button.setAttribute('aria-pressed', String(isGreetingPaused));
+    button.setAttribute('aria-label', isGreetingPaused ? 'Reanudar saludo automático' : 'Pausar saludo automático');
+    button.title = isGreetingPaused ? 'Reanudar saludo automático' : 'Pausar saludo automático';
   }
 
   function pauseScanner() {
@@ -5224,6 +5238,7 @@
           <span class="sy-title-text">SHYRLEY</span>
         </div>
         <div class="sy-actions">
+<button id="sy-btn-greeting-pause" class="sy-btn-greeting-pause" type="button" aria-label="Pausar saludo automático" aria-pressed="false" title="Pausar saludo automático">⏸</button>
           <button id="sy-btn-disable-tab" class="sy-btn-disable-tab" title="Activo / No activo en esta pestaña">🟢 Activo</button>
           <button id="sy-btn-collapse" class="sy-btn-icon" title="Minimizar">🗕</button>
         </div>
@@ -5437,6 +5452,15 @@
     const collapseBtn = container.querySelector('#sy-btn-collapse');
     const miniCube = container.querySelector('#sy-mini-cube');
     const disableTabBtn = container.querySelector('#sy-btn-disable-tab');
+    const greetingPauseBtn = container.querySelector('#sy-btn-greeting-pause');
+    greetingPauseBtn?.addEventListener('click', event => {
+      event.stopPropagation();
+      isGreetingPaused = !isGreetingPaused;
+      chrome.storage.local.set({ shyrley_greeting_paused: isGreetingPaused });
+      updateGreetingPauseUI();
+      showToast(isGreetingPaused ? 'Saludo automático pausado' : 'Saludo automático reanudado', isGreetingPaused ? 'warning' : 'info');
+    });
+    updateGreetingPauseUI();
     const dragHandle = container.querySelector('#sy-drag-handle');
 
     collapseBtn.addEventListener('click', () => {

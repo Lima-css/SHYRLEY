@@ -1466,3 +1466,7 @@ img.sy-ocr-photo-highlight{outline:2px solid #d64480!important;outline-offset:2p
 #sy-template-fields .sy-eq-add{appearance:none;min-height:26px;border:1px dashed #e895b3;border-radius:6px;background:#fff;color:var(--sh-ink,#7b3350);font:700 10px/1.2 system-ui;cursor:pointer}
 #sy-template-fields .sy-eq-add:hover{background:#ffe9f0}
 .sy-template-field[hidden]{display:none!important}
+
+.sy-btn-greeting-pause { width:22px; height:22px; padding:0; display:inline-flex; align-items:center; justify-content:center; font-size:12px; line-height:1; border-radius:50%; border:1px solid rgba(255,255,255,.55); background:rgba(0,0,0,.28); color:#fff; cursor:pointer; }
+.sy-btn-greeting-pause:hover { background:rgba(0,0,0,.55); }
+.sy-btn-greeting-pause[aria-pressed="true"] { background:#fff; border-color:#fff; color:#ad426b; }
