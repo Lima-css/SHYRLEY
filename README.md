@@ -29,3 +29,7 @@ El panel utiliza el botón **Pausar/Auto-atender** para indicar el estado; no mu
 ## Seguridad y compatibilidad
 
 No usar junto con otra extensión que responda o cierre los mismos tickets. Prueba el funcionamiento completo en el simulador antes de habilitarlo en un entorno real. La consulta automatizada de Oracle TOA no está incluida.
+
+## Escaneo de equipos (OCR)
+
+Al pulsar 🎯 se hace clic en una imagen del chat y se lee el texto impreso de la etiqueta (serie o C MAC) con Tesseract local (`ocr/engine.js`), sin leer códigos de barras ni enviar la foto a servicios externos. Los avisos de terceros están en `THIRD_PARTY_NOTICES.md`.

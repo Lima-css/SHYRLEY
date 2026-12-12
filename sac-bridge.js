@@ -9,7 +9,7 @@ const lcLaraigo = sender => {
 const lcSacPage = u => {const v=lcWeb(u);return v && LC_SAC_ORIGINS.has(v.origin) && /^\/sac(?:\/|$)/i.test(v.pathname);};
 const lcOnt = s => /^(?:[A-Z][A-Z0-9]{9,19}|(?:48575443|5A544547)[A-F0-9]{6,12})$/.test(s)&&!/^[A-F0-9]{12}$/.test(s);
 let shyrleyOcrOpening = null;
-const SHYRLEY_OCR_PAGE = 'ocr/scan.html';
+const SHYRLEY_OCR_PAGE = 'ocr/engine.html';
 async function shyrleyEnsureOcrDocument() {
  const url=chrome.runtime.getURL(SHYRLEY_OCR_PAGE);
  if(!shyrleyOcrOpening) {
@@ -25,6 +25,11 @@ async function shyrleyEnsureOcrDocument() {
  await shyrleyOcrOpening;
 }
 async function lcRunAction(req,sender){
+ if(req.action==='shyrleyWarmOcrEngine'){
+  if(!lcLaraigo(sender))return {ok:false};
+  await shyrleyEnsureOcrDocument();
+  return (await chrome.runtime.sendMessage({action:'shyrleyWarmOcrEngine'}))||{ok:false};
+ }
  if(req.action==='shyrleySacLookup'){
   const serial=String(req.serial||'').toUpperCase();
   if(!lcLaraigo(sender)||!lcOnt(serial))return {ok:false,status:'invalid'};
@@ -67,7 +72,8 @@ async function lcRunAction(req,sender){
      !chrome.offscreen?.createDocument)return {ok:false};
   await shyrleyEnsureOcrDocument();
   return (await chrome.runtime.sendMessage({
-   action:'shyrleyLocalOcrEngine',mime:req.mime,base64:req.base64,kind:req.kind
+   action:'shyrleyLocalOcrEngine',mime:req.mime,base64:req.base64,kind:req.kind,
+   equipmentType:/^[A-Z0-9 ]{0,24}$/.test(String(req.equipmentType||''))?String(req.equipmentType||''):''
   }))||{ok:false};
  }
  if(req.action==='shyrleyReadOcrPhoto'){
@@ -99,7 +105,7 @@ async function lcRunAction(req,sender){
  return {ok:false,status:'invalid'};
 }
 chrome.runtime.onMessage.addListener((req,sender,respond)=>{
- if(!['shyrleySacLookup','shyrleyReadOcrPhoto','shyrleyScanChatPhoto'].includes(req?.action))return false;
+ if(!['shyrleySacLookup','shyrleyReadOcrPhoto','shyrleyScanChatPhoto','shyrleyWarmOcrEngine'].includes(req?.action))return false;
  if(sender.id!==chrome.runtime.id)return false;
  lcRunAction(req,sender).then(respond).catch(()=>respond({ok:false,status:'no_response'}));
  return true;

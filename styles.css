@@ -1316,14 +1316,14 @@
   border:1px solid #e8c1cf; background:#fff6f9;
 }
 #sy-toa-status.shy-toa-status[style*="display: none"] { display:none !important; }
-#sy-toa-status .sy-toa-dot { width:10px; height:10px; min-width:10px; border-radius:3px; }
+#sy-toa-status .sy-toa-dot { width:12px; height:12px; min-width:12px; border-radius:50%; border:2px solid rgba(255,255,255,.7); box-shadow:0 0 0 1px rgba(0,0,0,.12); }
 #sy-toa-status .sy-toa-lines { display:flex; flex:1 1 auto; min-width:0; flex-direction:column; gap:2px; }
 #sy-toa-status .sy-toa-message { font-weight:800; line-height:1.3; }
 #sy-toa-status .sy-toa-worktype { line-height:1.3; white-space:pre-line; overflow-wrap:anywhere; }
 #sy-toa-status #sy-toa-refresh {
   display:inline-flex; flex:0 0 26px; width:26px; height:26px; min-width:26px;
   align-items:center; justify-content:center; margin-left:auto; align-self:center;
-  padding:0; border-radius:7px;
+  padding:0; border-radius:50%;
 }
 #sy-toa-status.shy-toa-status[data-toa-state="started"] { background:#e8f8ee; border-color:#69c995; color:#24613e; }
 #sy-toa-status.shy-toa-status[data-toa-state="pending"] { background:#fff8df; border-color:#e5c56e; color:#785b17; }
@@ -1449,3 +1449,20 @@ img.sy-ocr-photo-highlight{outline:2px solid #d64480!important;outline-offset:2p
 /* 4.3.15: botón "+ Equipo" con el estilo del panel */
 #sy-template-fields .sy-auth-equipment-add { appearance: none; width: 100%; min-height: 26px; margin-top: 2px; padding: 3px 5px; border: 1px dashed #e895b3; border-radius: 6px; background: #fff; color: var(--sh-ink, #7b3350); font: 700 10px/1.2 system-ui; cursor: pointer; }
 #sy-template-fields .sy-auth-equipment-add:hover { background: #ffe9f0; }
+.sy-ocr-picking,.sy-ocr-picking *{cursor:crosshair!important}
+.sy-ocr-picker-highlight{outline:3px solid #d64480!important;outline-offset:-3px}
+
+/* Equipos con la presentación de Plantillas (equipo principal HFC/FTTH + Deco / Repetidor), con los colores de Shyrley */
+#sy-template-fields .sy-eq-plantillas .sy-eq-heading{grid-column:1/-1;order:-3;color:var(--sh-ink,#7b3350);font-size:10px;font-weight:750;letter-spacing:.04em;text-transform:uppercase}
+#sy-template-fields .sy-eq-plantillas .sy-eq-tech{grid-column:1/-1;order:-2;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#sy-template-fields .sy-eq-plantillas .sy-eq-tech button{min-height:28px;border:1px solid #edb7cb;border-radius:6px;background:#fff;color:var(--sh-ink,#7b3350);font:700 10px/1.2 system-ui;cursor:pointer}
+#sy-template-fields .sy-eq-plantillas .sy-eq-tech button:hover{background:#ffe9f0}
+#sy-template-fields .sy-eq-plantillas .sy-eq-tech button[aria-pressed="true"]{background:#ad426b;border-color:#ad426b;color:#fff}
+#sy-template-fields .sy-eq-plantillas .sy-auth-equipment-row:not([data-role="deco"])>select:nth-of-type(1),
+#sy-template-fields .sy-eq-plantillas .sy-auth-equipment-row[data-role="repetidor"]>select:nth-of-type(1){display:none}
+#sy-template-fields .sy-eq-plantillas .sy-auth-equipment-row:not([data-role="main"]) .sy-eq-tech{display:none}
+#sy-template-fields .sy-eq-plantillas .sy-auth-equipment-row[data-role="main"]>button[aria-label="Quitar este equipo"]{display:none}
+#sy-template-fields .sy-eq-addbar{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:3px}
+#sy-template-fields .sy-eq-add{appearance:none;min-height:26px;border:1px dashed #e895b3;border-radius:6px;background:#fff;color:var(--sh-ink,#7b3350);font:700 10px/1.2 system-ui;cursor:pointer}
+#sy-template-fields .sy-eq-add:hover{background:#ffe9f0}
+.sy-template-field[hidden]{display:none!important}

@@ -3682,8 +3682,11 @@
     if(!host||host.hidden||lcModes.mode!=='fields')return null;
     return lcModes.entries.find(e=>e.equipment&&e.prepare&&/^(?:EQUIPOS\s+(?:A\s+)?INSTALAR|EQUIPOS\s+ACTIVADOS)$/.test(e.label)&&e.group&&!e.group.hidden)||null;
   }
+  // Vista "A instalar" apagada por ahora; cambiar a true para restaurarla.
+  const LC_TOA_EQUIPMENT_VIEW = false;
   function lcRenderToaEquipment(sot,value,busy) {
     const pane=document.getElementById('sy-toa-equipment');if(!pane)return;
+    if(!LC_TOA_EQUIPMENT_VIEW){pane.hidden=true;return;}
     const data=value?.equipment;
     const ticket=lcCurrentTicket();
     const same=Boolean(sot&&ticket&&tplSotFor(ticket)===String(sot));
@@ -3935,7 +3938,7 @@
     plan: ['TICKET: {TICKET}', TPL_HEAD + 'CAMBIO DE PLAN', '', 'EQUIPOS ACTIVOS: ', '', 'EQUIPOS RETIRAR: ', '', 'EQUIPOS INSTALAR: ', '', 'ESTADO: ATENDIDO', TPL_WHO].join('\n'),
     equipo: ['TICKET: {TICKET}', TPL_HEAD + 'CAMBIO DE EQUIPO', 'EQUIPOS RETIRAR: ', '', 'EQUIPOS INSTALAR: ', '', 'CODIGO DE AUT.: ', 'ESTADO:  ACTIVADO', 'REALIZADO POR: {ASESOR}'].join('\n'),
     mesh: ['TICKET: {TICKET}', TPL_HEAD + 'ACTIVACION MESH', 'SERIE REPETIDOR: ', 'ESTADO: REGISTRADO', TPL_WHO].join('\n'),
-    reenvio: ['TICKET: {TICKET}', TPL_HEAD + 'REENVÍO', 'EQUIPOS CON REENVIO DE SEÑAL: ', '', 'CONFORMIDAD:  EXITOSO', TPL_WHO].join('\n'),
+    reenvio: ['TICKET: {TICKET}', TPL_HEAD + 'REENVÍO', 'EQUIPOS CON REENVIO DE SEÑAL: ', '', 'CONFORMIDAD:  ATENDIDO', TPL_WHO].join('\n'),
     traslado: ['TICKET: {TICKET}', TPL_HEAD + 'TRASLADO EXTERNO', 'EQUIPOS ACTIVADOS: ', '', 'ESTADO:  ACTIVADO', TPL_WHO].join('\n'),
     traslado_interno: ['TICKET: {TICKET}', TPL_HEAD + 'TRASLADO INTERNO', 'EQUIPOS ACTIVADOS: ', '', 'ESTADO:  ACTIVADO', TPL_WHO].join('\n'),
     desactivacion_mesh: ['TICKET: {TICKET}', TPL_HEAD + 'DESACTIVACION MESH', 'SERIE REPETIDOR: ', 'ESTADO: ATENDIDO', TPL_WHO].join('\n'),
@@ -4530,8 +4533,27 @@
     const add = document.createElement('button');
     add.type = 'button';
     add.className = 'sy-auth-equipment-add';
-    add.textContent = container.dataset.addLabel || (container.id.endsWith('remove') ? '+ Retiro' : '+ Instalación');
+    add.textContent = container.dataset.addLabel || (container.id.endsWith('remove') ? '+ Agregar retiro' : '+ Agregar instalación');
     container.append(rows, add);
+    // Presentación como en Plantillas: equipo principal con selector HFC/EMTA | FTTH/ONT y botones + Deco / + Repetidor.
+    // Las filas son las mismas de siempre (serie, UA, tipo, modelo), así que el guardado y la lectura no cambian.
+    const plantillas = container.dataset.layout === 'plantillas';
+    let addRowForType = null;
+    // En la presentación de Plantillas una fila sin serie, UA ni modelo no cuenta: no sale en la plantilla ni se valida.
+    const blankRow = row => plantillas && ![...row.children].slice(0,4).some(el => String(el.value || '').trim() && el !== row.children[2]);
+    if (plantillas) {
+      container.classList.add('sy-eq-plantillas');
+      add.hidden = true;
+      const bar = document.createElement('div');
+      bar.className = 'sy-eq-addbar';
+      for (const [label, kind] of [['+ Deco','deco'],['+ Repetidor','repetidor']]) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'sy-eq-add'; b.textContent = label;
+        b.onclick = () => addRowForType(kind);
+        bar.append(b);
+      }
+      container.append(bar);
+    }
     function suggest(raw) {
       const id = authIdentifier(raw);
       const mac = id.replace(/[:.\s-]/g,'');
@@ -4542,8 +4564,9 @@
       if (repeater) return ['REPETIDOR',[repeater]];
       if (/^ZTEATV/.test(id)) return ['DECO IPTV', ['B866V2','B866V2-H']];
       if (/^GZ/.test(id)) return ['DECO IPTV', ['SEI800AMXPE']];
+      if (/^53/.test(id)) return ['ONT',['F@ST5670v2']];
+      if (/^(?:ZTEG|5A)/.test(id)) return ['ONT',catalog.ontZte];
       if (/^(?:HWTC|48575443)/.test(id)) return ['ONT',catalog.ontHuawei];
-      if (/^(?:ZTEG|5A544547)/.test(id)) return ['ONT',catalog.ontZte];
       return ['',[]];
     }
     function addRow() {
@@ -4556,6 +4579,24 @@
       ua.placeholder = 'UA del deco HFC';
       ua.setAttribute('aria-label',ua.placeholder);
       serial.after(ua);
+      const syncRole = () => {
+        if (!plantillas) return;
+        const first = rows.firstElementChild === row;
+        row.dataset.role = first ? 'main' : type.value === 'REPETIDOR' ? 'repetidor' : type.value.startsWith('DECO') ? 'deco' : 'main';
+        if (heading) heading.textContent = row.dataset.role === 'main' ? 'Equipo activado' : row.dataset.role === 'deco' ? 'Deco' : 'Repetidor';
+        for (const [b, value] of techButtons) b.setAttribute('aria-pressed', String(type.value === value));
+      };
+      let heading = null; const techButtons = [];
+      if (plantillas) {
+        heading = document.createElement('span'); heading.className = 'sy-eq-heading';
+        const tech = document.createElement('div'); tech.className = 'sy-eq-tech';
+        for (const [label, value] of [['HFC EMTA','EMTA'],['FTTH ONT','ONT']]) {
+          const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed','false');
+          b.onclick = () => { type.value = value; type.dispatchEvent(new Event('change', { bubbles: true })); };
+          techButtons.push([b, value]); tech.append(b);
+        }
+        row.append(heading, tech);
+      }
       function showDecoFields() {
         ua.hidden = type.value !== 'DECO HFC';
         serial.placeholder = type.value === 'DECO HFC' ? 'Serie del deco HFC' : 'Serie o MAC';
@@ -4592,6 +4633,7 @@
         else if (type.value === 'REPETIDOR' && options.includes(previousModel)) model.value = previousModel;
         else if (detected === type.value && hits.length === 1) model.value = hits[0];
         if (detected === type.value && hits.length > 1) model.options[0].text = 'Posibles: '+hits.join(' / ');
+        syncRole();
       }
       serial.oninput = () => {
         if (/^\s*U\.?A\.?\s*[:=#]/i.test(serial.value) && authIdentifier(serial.value)) {
@@ -4609,7 +4651,7 @@
       type.onchange = () => { pinned = !!type.value; update(); };
       remove.onclick = () => { row.remove(); if (!rows.children.length) addRow(); };
       if (allowOcr) {
-        const scan=document.createElement('button');scan.type='button';scan.className='sy-template-ocr';scan.textContent='🎯 Escanear';scan.setAttribute('aria-pressed','false');scan.title='Selecciona una foto del chat (Esc para cancelar)';
+        const scan=document.createElement('button');scan.type='button';scan.className='sy-template-ocr';scan.textContent='🎯';scan.setAttribute('aria-label','Escanear equipo');scan.setAttribute('aria-pressed','false');scan.title='Arrastra un recuadro sobre la etiqueta; Esc para cancelar';
         scan.onclick=()=>lcOpenOcr(serial,type.value==='EMTA'?'MAC':type.value?'Serie':'equipo',ua,scan);row.append(scan);
       }
       rows.append(row);
@@ -4617,12 +4659,21 @@
       return serial;
     }
     add.onclick = () => addRow().focus();
+    addRowForType = kind => {
+      const first = rows.firstElementChild?.children[2]?.value;
+      const input = addRow();
+      const select = input.closest('.sy-auth-equipment-row').children[2];
+      select.value = kind === 'repetidor' ? 'REPETIDOR' : first === 'EMTA' ? 'DECO HFC' : 'DECO IPTV';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      input.focus();
+    };
     for (const ev of ['keydown','keypress','keyup']) container.addEventListener(ev,e=>e.stopPropagation());
     return {
       reset() { rows.replaceChildren(); addRow(); },
       read(silent = false) {
         const lines = [];
         for (const row of rows.children) {
+          if (blankRow(row)) continue;
           const [serial,ua,type,model] = row.children;
           const deco = type.value.startsWith('DECO');
           const idField = type.value === 'DECO HFC' ? ua : serial;
@@ -4640,6 +4691,18 @@
           }
         }
         return lines.join('\n');
+      },
+      readPreview() {
+        const currentRows=[...rows.children];
+        return currentRows.filter(row=>!blankRow(row)&&(plantillas||currentRows.length>1||[...row.children].some(el=>String(el.value||'').trim()))).map(row=>{
+          const [serial,ua,type,model]=row.children;
+          const sn=authIdentifier(serial.value), uaValue=authIdentifier(ua.value), modelValue=model.value;
+          const identifier=type.value==='EMTA'?formattedCableMac(sn)||sn:sn;
+          const repeater=type.value==='REPETIDOR'?authRepeaterModel(serial.value,type.value):'';
+          if(type.value==='DECO HFC')return `DECO: ${sn||'[serie pendiente]'} / ${uaValue||'[UA pendiente]'} / ${modelValue||'[modelo pendiente]'}`;
+          if(type.value==='DECO IPTV')return `DECO: ${sn||'[serie pendiente]'} / ${modelValue||'[modelo pendiente]'}`;
+          return `${type.value||'EQUIPO'}: ${identifier||'[serie/MAC pendiente]'} / ${repeater||modelValue||'[modelo pendiente]'}`;
+        }).join('\n');
       }
     };
   }
@@ -5466,6 +5529,8 @@
   // Plantillas: una sola resolución de gestión para ambos modos.
   const lcModes = { mode:'simple', rendered:'', entries:[] };
   let lcOcrJob = null;
+  // Último resultado del OCR (texto, tecnología, serie y modelo). Solo uso interno: no se muestra.
+  let lcOcrLast = null;
   const lcOcrTypes = ['Serie', 'MAC', 'UA', 'equipo'];
   const LC_OCR_MAX = 12 * 1024 * 1024;
   function lcCurrentTicket() { return String(reduxSelectedTicketNum || getCurrentTicketNumber() || ''); }
@@ -5509,7 +5574,8 @@
     if (!job || job !== lcOcrJob) return;
     lcOcrJob = null;
     job.watch.abort();
-    job.root.classList.remove('sy-ocr-selecting');
+    document.documentElement.classList.remove('sy-ocr-picking');
+    document.querySelectorAll('.sy-ocr-picker-highlight').forEach(el=>el.classList.remove('sy-ocr-picker-highlight'));
     job.highlight?.classList.remove('sy-ocr-photo-highlight');
     job.button?.setAttribute('aria-pressed', 'false');
     clearInterval(job.ticketWatch);
@@ -5521,28 +5587,10 @@
     return lcCanEditFields(shyEnsureForm(job.ticket));
   }
 
-  function lcOcrPhotoAt(event, root) {
-    if (!root?.isConnected || !root.contains(event.target)) return null;
-    const points = document.elementsFromPoint(event.clientX, event.clientY);
-    for (const img of points) {
-      if (img.tagName !== 'IMG' || !root.contains(img) || isElementInOurOverlay(img) ||
-          img.closest('.MuiAvatar-root, [class*="avatar" i]')) continue;
-      const rect = img.getBoundingClientRect();
-      if (rect.width < 45 || rect.height < 45) continue;
-      const src = img.currentSrc || img.src;
-      if (!src) continue;
-      try {
-        if (!/avatar|emoji|logo|profile|favicon|\.svg(?:[?#]|$)/i.test(new URL(src, location.href).pathname.slice(0, 250))) return img;
-      } catch { /* Ignorar recursos que no son fotos navegables. */ }
-    }
-    return null;
-  }
-
-  async function lcOcrPhotoBlob(img, signal) {
+  // Bytes originales de la foto (sin captura de pantalla). Devuelve null si no son accesibles.
+  async function lcOcrOriginalBlob(img, signal) {
     const source = new URL(img.currentSrc || img.src, location.href);
     const allowed = /^(?:image\/(?:jpeg|png|webp|bmp|gif|avif)|application\/octet-stream)$/i;
-    if (!['https:', 'blob:', 'data:'].includes(source.protocol) &&
-        !(source.protocol === 'http:' && source.origin === location.origin && chrome.runtime.id === 'shyrley-sim-local')) return null;
     // Priorizar los bytes originales de la foto seleccionada cuando ya son accesibles desde el chat.
     if (source.protocol === 'blob:' || source.protocol === 'data:' || source.origin === location.origin) {
       try {
@@ -5567,90 +5615,147 @@
       }
     } catch { /* Las imágenes sin CORS requieren la ruta de lectura autorizada. */ }
     if (signal.aborted) return null;
-    if (source.protocol !== 'https:' || chrome.runtime.id === 'shyrley-sim-local') return null;
-    try {
-      const result = await chrome.runtime.sendMessage({ action: 'shyrleyReadOcrPhoto', url: source.href });
-      if (signal.aborted || !result?.ok || !allowed.test(result.mime) || typeof result.base64 !== 'string' ||
-          result.base64.length > Math.ceil(LC_OCR_MAX / 3) * 4) return null;
-      const decoded = atob(result.base64);
-      return new Blob([Uint8Array.from(decoded, c => c.charCodeAt(0))], { type: result.mime });
-    } catch { return null; }
+    if (source.protocol === 'https:' && chrome.runtime.id !== 'shyrley-sim-local') {
+      try {
+        const result = await chrome.runtime.sendMessage({ action: 'shyrleyReadOcrPhoto', url: source.href });
+        if (!signal.aborted && result?.ok && allowed.test(result.mime) && typeof result.base64 === 'string' &&
+            result.base64.length <= Math.ceil(LC_OCR_MAX / 3) * 4) {
+          const decoded = atob(result.base64);
+          return new Blob([Uint8Array.from(decoded, c => c.charCodeAt(0))], { type: result.mime });
+        }
+      } catch { /* Si el host de Laraigo exige CORS/cookies especiales, usar el recorte visible. */ }
+    }
+    return null;
+  }
+
+  // Selector de imagen (como en plantillas-extension): al pulsar 🎯 el cursor permite hacer clic directamente en una
+  // imagen del chat. Se resuelve la imagen bajo el cursor; no se elige ninguna automáticamente.
+  function lcOcrImageFromEvent(event) {
+    const usable = img => {
+      if (!img || img.tagName !== 'IMG' || isElementInOurOverlay(img) || img.closest('.MuiAvatar-root, [class*="avatar" i]')) return false;
+      const r = img.getBoundingClientRect(), src = img.currentSrc || img.src;
+      if (r.width < 45 || r.height < 45 || !src || !img.complete || !img.naturalWidth) return false;
+      try { return !/avatar|emoji|logo|profile|favicon|\.svg(?:[?#]|$)/i.test(new URL(src, location.href).pathname.slice(0, 250)); }
+      catch { return false; }
+    };
+    for (const el of document.elementsFromPoint(event.clientX, event.clientY)) if (usable(el)) return el;
+    const near = event.target?.closest?.('div,a,button,figure')?.querySelectorAll?.('img');
+    for (const img of near || []) {
+      const r = img.getBoundingClientRect();
+      if (usable(img) && event.clientX >= r.left - 24 && event.clientX <= r.right + 24 && event.clientY >= r.top - 24 && event.clientY <= r.bottom + 24) return img;
+    }
+    return null;
   }
 
   async function lcOcrEncode(blob) {
-    const bytes = new Uint8Array(await blob.arrayBuffer());
-    if (!bytes.length || bytes.length > LC_OCR_MAX) return '';
-    const parts = [];
-    for (let i = 0; i < bytes.length; i += 8192) parts.push(String.fromCharCode(...bytes.subarray(i, i + 8192)));
-    return btoa(parts.join(''));
+    if (!blob?.size || blob.size > LC_OCR_MAX) return '';
+    return await new Promise(resolve=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(typeof reader.result==='string'?reader.result.slice(reader.result.indexOf(',')+1):'');
+      reader.onerror=()=>resolve('');
+      reader.readAsDataURL(blob);
+    });
   }
 
   function lcApplySilentOcr(job, result) {
-    if (!lcOcrCurrent(job) || !result?.ok) return;
+    if (!lcOcrCurrent(job) || !result?.ok) return false;
     const { kind, value } = result;
     if (!['Serie', 'MAC', 'UA'].includes(kind) || (job.kind !== 'equipo' && job.kind !== kind) ||
-        (kind === 'UA' && job.kind !== 'UA') || typeof value !== 'string' || !/^[A-Z0-9:-]{7,24}$/.test(value)) return;
+        (kind === 'UA' && job.kind !== 'UA') || typeof value !== 'string' || !/^[A-Z0-9:-]{7,24}$/.test(value)) return false;
     const id = authIdentifier(value);
     const chosen = kind === 'MAC' ? formattedCableMac(id) : id;
-    if (!chosen || (kind === 'UA' && !/^\d{7,18}$/.test(chosen))) return;
+    if (!chosen || (kind === 'UA' && !/^\d{7,18}$/.test(chosen))) return false;
     job.input.value = chosen;
     job.input.dispatchEvent(new Event('input', { bubbles: true }));
+    const row = job.input.closest('.sy-auth-equipment-row');
+    if (row) {
+      const selects = row.querySelectorAll('select');
+      if (result.equipmentType && selects[0]) {
+        const typeOption = [...selects[0].options].find(option => option.value === result.equipmentType);
+        if (typeOption && selects[0].value !== typeOption.value) {
+          selects[0].value = typeOption.value;
+          selects[0].dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      } else if (kind === 'MAC' && selects[0] && !selects[0].value) {
+        const emta = [...selects[0].options].find(option => option.value === 'EMTA');
+        if (emta) { selects[0].value = emta.value; selects[0].dispatchEvent(new Event('change', { bubbles: true })); }
+      }
+      if (result.model && selects[1]) {
+        const target = String(result.model).toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const modelOption = [...selects[1].options].find(option => {
+          const value = String(option.value).toUpperCase().replace(/[^A-Z0-9]/g, '');
+          return value === target || (value && (value.includes(target) || target.includes(value)));
+        });
+        if (modelOption) { selects[1].value = modelOption.value; selects[1].dispatchEvent(new Event('change', { bubbles: true })); }
+      }
+      job.detectedType = selects[0]?.value || '';
+      job.detectedModel = selects[1]?.value && selects[1].value !== 'SIN IDENTIFICAR' ? selects[1].value : '';
+    }
     if (kind === 'Serie' && job.ua?.isConnected && !job.ua.hidden && !job.ua.value && /^\d{7,18}$/.test(result.ua || '')) {
       job.ua.value = String(result.ua);
       job.ua.dispatchEvent(new Event('input', { bubbles: true }));
     }
+    return true;
   }
 
-  function lcOpenOcr(input, kind, ua, button) {
+  function lcOpenOcr(input, kind, ua, button, ontOnly = false) {
     const toggleOff = lcOcrJob?.button === button;
     lcStopOcr();
     const ticket = lcCurrentTicket();
     if (toggleOff || !ticket || !input?.isConnected || !lcOcrTypes.includes(kind)) return;
     if (chrome.runtime.id === 'shyrley-sim-local' && !['localhost','127.0.0.1','[::1]'].includes(location.hostname)) return;
     const root = findChatMessagesScrollContainer();
-    if (!root) return;
-    const job = { ticket, input, kind, ua, button, root, startValue: input.value,
+    const row = input.closest('.sy-auth-equipment-row');
+    const equipmentType = row?.querySelector('select')?.value || '';
+    const job = { ticket, input, kind, ua, button, root, equipmentType, ontOnly, startValue: input.value,
       watch: new AbortController(), selecting: true };
     lcOcrJob = job;
     const { signal } = job.watch;
-    root.classList.add('sy-ocr-selecting');
     button?.setAttribute('aria-pressed', 'true');
+    if(chrome.runtime.id!=='shyrley-sim-local')chrome.runtime.sendMessage({action:'shyrleyWarmOcrEngine'}).catch(()=>{});
     job.ticketWatch = setInterval(() => { if (!lcOcrCurrent(job)) lcStopOcr(job); }, 350);
-    document.addEventListener('pointermove', event => {
-      if (!job.selecting) return;
-      const photo = lcOcrPhotoAt(event, root);
-      if (photo === job.highlight) return;
-      job.highlight?.classList.remove('sy-ocr-photo-highlight');
-      job.highlight = photo;
-      photo?.classList.add('sy-ocr-photo-highlight');
-    }, { capture: true, signal });
-    window.addEventListener('keydown', event => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault(); event.stopImmediatePropagation();
-      lcStopOcr(job);
-    }, { capture: true, signal });
-    // Capturar el clic real antes de que el visor nativo de Laraigo lo reciba.
-    window.addEventListener('click', async event => {
-      if (!job.selecting || !event.isTrusted) return;
-      const img = lcOcrPhotoAt(event, root);
-      if (!img) return;
-      event.preventDefault(); event.stopImmediatePropagation();
-      if (!lcOcrCurrent(job)) { lcStopOcr(job); return; }
-      job.selecting = false;
-      root.classList.remove('sy-ocr-selecting');
-      job.highlight?.classList.remove('sy-ocr-photo-highlight');
+    document.documentElement.classList.add('sy-ocr-picking');
+    job.picking=true;
+    let hovered=null;
+    const unhover=()=>{hovered?.classList.remove('sy-ocr-picker-highlight');hovered=null;};
+    document.addEventListener('mouseover',event=>{
+      if(!job.picking)return;
+      const img=lcOcrImageFromEvent(event);
+      if(img!==hovered){unhover();hovered=img;img?.classList.add('sy-ocr-picker-highlight');}
+    },{capture:true,signal});
+    document.addEventListener('click',async event=>{
+      if(!job.picking||event.target===button||button?.contains(event.target))return;
+      const img=lcOcrImageFromEvent(event);
+      if(!img)return;
+      event.preventDefault();event.stopPropagation();
+      job.picking=false;unhover();document.documentElement.classList.remove('sy-ocr-picking');
+      showToast('Analizando la imagen seleccionada…','info');
+      const blob=await lcOcrOriginalBlob(img,signal);
+      if(!blob){showToast('No pude abrir la foto original del chat.','warning');lcStopOcr(job);return;}
+      await processPhoto(blob);
+    },{capture:true,signal});
+    window.addEventListener('keydown',event=>{if(event.key!=='Escape'||!job.picking)return;event.preventDefault();event.stopImmediatePropagation();lcStopOcr(job);},{capture:true,signal});
+    showToast('Haz clic en la imagen del chat que quieres escanear (Esc cancela).','info');
+    async function processPhoto(photo) {
       try {
-        const photo = await lcOcrPhotoBlob(img, signal);
-        if (!photo || !lcOcrCurrent(job)) return;
+        if (!photo || !lcOcrCurrent(job)) { if(!photo)showToast('No se pudo capturar el recorte. Inténtalo de nuevo.','warning');return; }
+        showToast('Escaneando etiqueta del equipo en Shyrley…', 'info');
         const base64 = await lcOcrEncode(photo);
         if (!base64 || !lcOcrCurrent(job)) return;
         const result = await chrome.runtime.sendMessage({
-          action: 'shyrleyScanChatPhoto', mime: photo.type, base64, kind: job.kind
+          action: 'shyrleyScanChatPhoto', mime: photo.type, base64, kind: job.kind, equipmentType: job.equipmentType
         });
-        lcApplySilentOcr(job, result);
-      } catch { /* Sin interferir con Laraigo ni escribir datos dudosos. */ }
+        lcOcrLast = { rawText: String(result?.rawText || ''), tech: String(result?.tech || ''), value: result?.value || '', model: result?.model || '' };
+        if (lcApplySilentOcr(job,result)) {
+          const equipment = job.detectedType ? ` · ${job.detectedType}${job.detectedModel ? `: ${job.detectedModel}` : ''}` : '';
+          showToast(`${result.engine==='OCR.Space'?'OCR en nube aplicado':'Escaneo aplicado'}${equipment}. Revisa el resultado.`, 'info');
+        }
+        else showToast(job.kind==='MAC'
+            ? 'No pude leer la C MAC. Elige otra imagen donde la C MAC se vea nítida.'
+            : 'No pude leer una serie clara. Elige otra imagen donde la etiqueta se vea nítida.', 'warning');
+      } catch { showToast('No se pudo leer ese recorte. Intenta seleccionarlo otra vez.', 'warning'); }
       finally { lcStopOcr(job); }
-    }, { capture: true, signal });
+    }
   }
 
   function lcPlanGroup(label) {
@@ -5712,8 +5817,43 @@
     const base=tplBuild(key,f.ticketnum,tplGetName(),key.startsWith('pext_ftth_')||key==='mantto'?tplCollectText(f.ticketnum):'');
     const lines=base.split('\n'); const localDraft=f.lcFieldDrafts?.[key]||{};
     const catalog=lcModes.catalog;
+    const LC_CONF=['ATENDIDO','PENDIENTE','PENDIENTE - DERIVADO A SISTEMAS','PENDIENTE - DERIVADO A SISTEMAS CATV','PENDIENTE - DERIVADO A CONMUTACION','PENDIENTE - INCIDENCIA PARCIAL EN APLICATIVO SGA','PENDIENTE - AVERIA MASIVA'];
+    if(key==='reenvio'){
+      const ci=lines.findIndex(x=>/^CONFORMIDAD:/i.test(x));
+      if(ci>=0&&!lines.some(x=>/^OBS:/i.test(x)))lines.splice(ci+1,0,'OBS: ');
+    }
     lines.forEach((line,index)=>{
       const parts=line.match(/^([^:]{2,45}):\s*(.*)$/);
+      if(key==='reenvio'&&parts&&/^CONFORMIDAD$/i.test(parts[1])){
+        const row=document.createElement('div');row.className='sy-template-field';
+        const title=document.createElement('label');title.textContent='CONFORMIDAD';
+        const sel=document.createElement('select');sel.className='tpl-select';sel.id='sy-fill-'+index;title.htmlFor=sel.id;
+        LC_CONF.forEach(v=>sel.add(new Option(v,v)));sel.add(new Option('OTRO (ESCRIBIR MANUAL)','__OTRO'));
+        const manual=document.createElement('input');manual.className='sy-auth-input';manual.autocomplete='off';manual.placeholder='Escribe la conformidad';manual.style.textTransform='uppercase';manual.setAttribute('aria-label','Conformidad manual');
+        const saved=String(typeof localDraft[index]==='string'?localDraft[index]:parts[2]).trim();
+        if(saved.startsWith('@@')){sel.value='__OTRO';manual.value=saved.slice(2);}
+        else{const cur=saved.toUpperCase();sel.value=LC_CONF.includes(cur)?cur:'ATENDIDO';}
+        const syncManual=()=>{manual.hidden=sel.value!=='__OTRO';};syncManual();
+        sel.addEventListener('change',()=>{syncManual();if(sel.value==='__OTRO')manual.focus();});
+        row.append(title,sel,manual);host.append(row);
+        const confText=()=>sel.value==='__OTRO'?manual.value.trim().toUpperCase():sel.value;
+        lcModes.entries.push({index,label:'CONFORMIDAD',multiline:true,state:()=>sel.value==='__OTRO'?'@@'+manual.value:sel.value,get:()=>'CONFORMIDAD:  '+confText()});
+        lcModes.confSelect=sel;lcModes.confText=confText;lcModes.confManual=manual;
+        return;
+      }
+      if(key==='reenvio'&&parts&&/^OBS$/i.test(parts[1])){
+        const row=document.createElement('div');row.className='sy-template-field';
+        const title=document.createElement('label');title.textContent='OBS';
+        const inp=document.createElement('input');inp.className='sy-auth-input';inp.autocomplete='off';inp.id='sy-fill-'+index;title.htmlFor=inp.id;
+        inp.style.textTransform='uppercase';inp.value=typeof localDraft[index]==='string'?localDraft[index]:'';
+        title.htmlFor=inp.id;row.append(title,inp);host.append(row);
+        const sel=lcModes.confSelect,confText=lcModes.confText||(()=>sel?.value||'');
+        const pending=()=>/^PENDIENTE/.test(confText());
+        const sync=()=>{row.hidden=!pending();};
+        sync();sel?.addEventListener('change',sync);lcModes.confManual?.addEventListener('input',sync);
+        lcModes.entries.push({index,label:'OBS',state:()=>inp.value,get:()=>pending()?inp.value.trim().toUpperCase():''});
+        return;
+      }
       if(!parts||/^(?:N\. TICKET|TICKET|REALIZADO POR|ESTADO|CONFORMIDAD)$/i.test(parts[1]))return;
       const label=parts[1], equipment=/^EQUIPOS?\b/i.test(label);
       if(equipment&&catalog){
@@ -5730,6 +5870,7 @@
           restore.append(add);optionalGroups.set(optional,{group,add});
         }
         const box=document.createElement('div');box.id='sy-tpl-gear-'+index+(/retirar/i.test(label)?'-remove':'');
+        if(['activacion','plan','reenvio'].includes(key)&&!/retirar/i.test(label))box.dataset.layout='plantillas';
         box.dataset.addLabel=/retirar/i.test(label)?'+ Retiro':/instalar/i.test(label)?'+ Instalación':'+ Equipo';group.append(box);host.append(group);
         const list=authEquipmentList(box,catalog,true);list.reset();
         const rows=()=>[...box.querySelectorAll('.sy-auth-equipment-row')];
@@ -5756,7 +5897,7 @@
           });
           persist();
         };
-        lcModes.entries.push({index,label,equipment:true,optional,state,group,prepare,get:()=>list.read(true),validate:()=>list.read()});
+        lcModes.entries.push({index,label,equipment:true,optional,state,group,prepare,get:()=>list.readPreview(),validate:()=>list.read()});
         return;
       }
       const row=document.createElement('div');row.className='sy-template-field';
