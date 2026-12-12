@@ -32,4 +32,4 @@ No usar junto con otra extensión que responda o cierre los mismos tickets. Prue
 
 ## Escaneo de equipos (OCR)
 
-Al pulsar 🎯 se hace clic en una imagen del chat y se lee el texto impreso de la etiqueta (serie o C MAC) con Tesseract local (`ocr/engine.js`), sin leer códigos de barras ni enviar la foto a servicios externos. Los avisos de terceros están en `THIRD_PARTY_NOTICES.md`.
+Al pulsar 🎯 se hace clic en una imagen del chat y se lee el texto impreso de la etiqueta (serie o C MAC) con Tesseract local (`ocr/engine.js`), sin leer códigos de barras. Si guardas una clave de OCR.Space en el popup, la foto se envía a ese servicio para leerla mejor (la clave se guarda solo en tu navegador); sin clave todo es local. Los avisos de terceros están en `THIRD_PARTY_NOTICES.md`.

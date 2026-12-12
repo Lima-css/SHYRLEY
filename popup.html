@@ -28,6 +28,13 @@
 
       <p class="hint-text" id="hint-text"></p>
     </div>
+
+    <div class="card">
+      <label for="ocr-key" class="hint-text" style="display:block;margin-bottom:4px">Clave de OCR.Space (opcional)</label>
+      <input id="ocr-key" type="password" autocomplete="off" spellcheck="false" placeholder="Pega tu clave" style="width:100%;box-sizing:border-box;padding:6px;border:1px solid #edb7cb;border-radius:6px">
+      <button id="ocr-key-save" class="btn-state" style="margin-top:6px;width:100%">Guardar clave</button>
+      <p class="hint-text" id="ocr-key-msg">Con clave, las fotos de equipos se envían a OCR.Space para leerlas mejor. Sin clave, todo se lee en tu equipo.</p>
+    </div>
   </div>
 
   <script src="popup.js"></script>
