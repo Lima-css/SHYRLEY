@@ -1,5 +1,5 @@
 'use strict';
-// Motor OCR de LUCARIO: adaptación fiel del flujo de plantillas-extension (MIT, ver THIRD_PARTY_NOTICES.md).
+// Motor OCR de SHYRLEY. Los avisos y licencias de terceros se documentan en THIRD_PARTY_NOTICES.md.
 // Flujo: OCR.Space con la imagen seleccionada → extractores por tipo de equipo (resolveTargetedExtraction).
 // Si OCR.Space no responde, usa Tesseract local como respaldo. No hay lectura de códigos de barras.
 // El texto reconocido y la tecnología se devuelven a la página para uso interno; no se muestran.
@@ -21,7 +21,7 @@ window.resolverModeloHfcPorMac=mac=>OUI_HFC[String(mac||'').replace(/[^0-9A-F]/g
 window.getCurrentTech=()=>CURRENT_TECH;
 function getWorker(){
  if(!workerPromise)workerPromise=Tesseract.createWorker('spa+eng',Tesseract.OEM.LSTM_ONLY,{
-  workerPath:here('worker.min.js'),corePath:here('tesseract-core-simd.wasm.js'),langPath:here('./'),workerBlobURL:false,cacheMethod:'write'
+  workerPath:here('vendor/worker.min.js'),corePath:here('vendor/tesseract-core-simd.wasm.js'),langPath:here('./'),workerBlobURL:false,cacheMethod:'write'
  }).catch(error=>{workerPromise=null;throw error;});
  return workerPromise;
 }

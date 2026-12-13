@@ -10,6 +10,6 @@
 
 ## Prueba local
 
-Abre `simulador.html`, crea un ticket ficticio y prueba Códigos, EMTA, SAC y ambas modalidades. Para OCR inicia desde esta carpeta `py -m http.server 8765 --bind 127.0.0.1` y abre `http://127.0.0.1:8765/simulador.html`. No se comunica con Laraigo, TOA ni SAC reales. La potencia de la simulación no sustituye una sesión de prueba en Edge.
+Abre `simulator/simulador.html`, crea un ticket ficticio y prueba Códigos, EMTA, SAC y ambas modalidades. Para OCR inicia desde esta carpeta `py -m http.server 8765 --bind 127.0.0.1` y abre `http://127.0.0.1:8765/simulator/simulador.html`. No se comunica con Laraigo, TOA ni SAC reales. La potencia de la simulación no sustituye una sesión de prueba en Edge.
 
 Para una prueba autorizada de la extensión, carga esta carpeta desde `edge://extensions`; desactiva la versión anterior para evitar respuestas dobles.

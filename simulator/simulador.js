@@ -98,7 +98,7 @@
   }
   // 3) Plantillas del DOM real de Laraigo
   var IMG = ['BSP_Wa3a_Y0RsBFr3.jpg', 'BSP_LQLj_NcUsR4XE.jpg', 'BSP_ROsX_iNB5k5Bc.jpg', 'BSP_3OUP_Mhr8XBaA.jpg', 'BSP_ZKwE_lD35Sect.jpg'];
-  var FILES = './AMERICA MOVIL_files/';
+  var FILES = './fixtures/laraigo-session/';
   var ROW_H = 82.584;
   var col = $('.jss104 > div'), scroller = $('.jss104');
   var sizer = $('div[style*="height: 82.584px"][style*="width: 100%"]');

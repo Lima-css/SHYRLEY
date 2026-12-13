@@ -9,7 +9,7 @@ Para probar en un ticket ficticio:
 - Solo plantilla mantiene los espacios originales para editar a mano.
 - Escanear equipo → clic en una foto del chat. Lee el SN o C MAC localmente y llena el campo sin abrir un visor ni pedir confirmación. Si el dato es ambiguo, el campo no cambia. Esc cancela la selección.
 - Para el simulador con OCR, inicia desde esta carpeta: py -m http.server 8765 --bind 127.0.0.1
-  Luego abre http://127.0.0.1:8765/simulador.html. Usa datos ficticios.
+  Luego abre http://127.0.0.1:8765/simulator/simulador.html. Usa datos ficticios.
 - No hagas pruebas de envío ni de cierre en un ticket real.
 
 FOTOS DE EQUIPO EN EL SIMULADOR
