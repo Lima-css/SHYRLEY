@@ -17,10 +17,10 @@
     "https://amx-peru.fs.ocs.oraclecloud.com/*"
   ],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "src/background/background.js"
   },
   "action": {
-    "default_popup": "popup.html",
+    "default_popup": "src/popup/popup.html",
     "default_title": "SHYRLEY 🌸 — Activo / No activo"
   },
   "icons": {
@@ -34,7 +34,7 @@
         "*://*.laraigo.com/*"
       ],
       "js": [
-        "page-bridge.js"
+        "src/bridges/page-bridge.js"
       ],
       "run_at": "document_start",
       "world": "MAIN"
@@ -44,11 +44,11 @@
         "*://*.laraigo.com/*"
       ],
       "js": [
-        "profile.js",
-        "content.js"
+        "src/content/profile.js",
+        "src/content/content.js"
       ],
       "css": [
-        "styles.css"
+        "src/content/styles.css"
       ],
       "run_at": "document_idle"
     },
@@ -57,7 +57,7 @@
         "https://amx-peru.fs.ocs.oraclecloud.com/*"
       ],
       "js": [
-        "toa-capture.js"
+        "src/toa/toa-capture.js"
       ],
       "run_at": "document_start",
       "world": "MAIN"
@@ -67,7 +67,7 @@
         "https://amx-peru.fs.ocs.oraclecloud.com/*"
       ],
       "js": [
-        "toa-listener.js"
+        "src/toa/toa-listener.js"
       ],
       "run_at": "document_start"
     }

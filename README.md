@@ -55,7 +55,8 @@ Luego abre <http://127.0.0.1:8765/simulator/simulador.html>. La guía está en [
 
 | Ruta | Contenido |
 | --- | --- |
-| `manifest.json` y archivos JS/CSS de la raíz | Puntos de entrada que Chrome y Edge cargan directamente. |
+| `manifest.json` | Punto de entrada requerido por Chrome y Edge. |
+| `src/` | Código de la extensión agrupado por función: background, puentes, contenido, popup y TOA. |
 | `assets/` | Recursos gráficos de SHYRLEY e iconos de la extensión. |
 | `data/` | Catálogo de referencia para reconocimiento de equipos. |
 | `ocr/` | Página, motor y modelos locales de OCR. |
@@ -64,7 +65,7 @@ Luego abre <http://127.0.0.1:8765/simulator/simulador.html>. La guía está en [
 | `docs/` | Guías actuales e historial de cambios. |
 | `licenses/` | Textos de licencias y avisos de dependencias de terceros. |
 
-La [guía de estructura](docs/REPOSITORY_GUIDE.md) explica dónde ubicar futuras aportaciones.
+La [guía de estructura](docs/REPOSITORY_GUIDE.md) explica dónde ubicar futuras aportaciones. La raíz conserva solo el manifiesto y los documentos principales del proyecto.
 
 ## 📄 Licencia y créditos
 

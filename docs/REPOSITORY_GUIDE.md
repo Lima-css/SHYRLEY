@@ -2,7 +2,7 @@
 
 ## Where files belong
 
-- Keep `manifest.json` and files named by its `background`, `action`, content-script, and CSS paths at the repository root unless every manifest and injection path is deliberately updated.
+- Keep `manifest.json` at the repository root. Extension source belongs under `src/`, grouped by role: `background/`, `bridges/`, `content/`, `popup/`, and `toa/`. Update the manifest and injection paths when moving an entry point.
 - Put extension artwork in `assets/`; browser icons live in `assets/icons/`.
 - Put device lookup data in `data/`.
 - Keep the OCR page and models in `ocr/`; vendor distributions stay under `ocr/vendor/`. Preserve their license files.
@@ -12,4 +12,4 @@
 
 ## Extension entry points
 
-Chrome and Edge resolve paths in `manifest.json`, `chrome.scripting`, and runtime asset URLs from the extension root. Root-level source files are intentional entry points for this unpacked extension; the folders above group supporting assets and documentation without changing those runtime paths.
+Chrome and Edge resolve paths in `manifest.json` and `chrome.scripting` from the extension root. The manifest and service worker point to files inside `src/`; supporting images and data remain in root-level `assets/` and `data/`.

@@ -1,4 +1,4 @@
-importScripts("sac-bridge.js");
+importScripts("../bridges/sac-bridge.js");
 // Background Service Worker:
 // 1. Descarga de imágenes sin bloqueo CORS para análisis en Canvas
 // 2. Notificaciones nativas de Windows (1 sola vez por Ticket) con enfoque de ventana al hacer clic
@@ -152,15 +152,15 @@ function injectIntoExistingTabs() {
     for (const tab of tabs) {
       if (!tab || !tab.id) continue;
       chrome.scripting.insertCSS(
-        { target: { tabId: tab.id }, files: ["styles.css"] },
+        { target: { tabId: tab.id }, files: ["src/content/styles.css"] },
         () => { void chrome.runtime.lastError; }
       );
       chrome.scripting.executeScript(
-        { target: { tabId: tab.id }, files: ["page-bridge.js"], world: "MAIN" },
+        { target: { tabId: tab.id }, files: ["src/bridges/page-bridge.js"], world: "MAIN" },
         () => {
           void chrome.runtime.lastError;
           chrome.scripting.executeScript(
-            { target: { tabId: tab.id }, files: ["profile.js", "content.js"] },
+            { target: { tabId: tab.id }, files: ["src/content/profile.js", "src/content/content.js"] },
             () => { void chrome.runtime.lastError; }
           );
         }
