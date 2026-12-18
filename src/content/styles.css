@@ -1529,3 +1529,10 @@ img.sy-ocr-photo-highlight{outline:2px solid #d64480!important;outline-offset:2p
 #sy-auth-modal .sy-auth-equipment-row:has(>.sy-template-ocr)>input[aria-label="Serie o MAC"]{grid-column:1;grid-row:1}
 #sy-auth-modal .sy-auth-equipment-row>.sy-template-ocr{grid-column:2;grid-row:1;justify-self:stretch;align-self:stretch}
 #sy-auth-modal .sy-auth-equipment-row>button[aria-label="Quitar este equipo"]{grid-column:1/-1}
+
+/* Plume: serie y MAC del repetidor (colores de SHYRLEY) */
+.sy-plume-group{display:grid;gap:6px;padding:8px;margin:6px 0;border:1px solid #ffc7d8;border-radius:8px;background:#fff6f9}
+.sy-plume-item{display:grid;gap:6px;padding:8px;border:1px solid #ffc7d8;border-radius:8px;background:#fff}
+.sy-plume-top{display:flex;justify-content:flex-end;gap:6px}
+.sy-plume-serie{display:flex;gap:6px;align-items:center}
+.sy-plume-serie .sy-auth-input{flex:1;min-width:0}
