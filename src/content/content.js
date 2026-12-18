@@ -3953,7 +3953,7 @@
     registro: ['TICKET: {TICKET}', TPL_HEAD + 'REGISTRO DE EQUIPO', 'EQUIPOS REGISTRADOS: ', 'ESTADO: REGISTRADO', TPL_WHO].join('\n'),
     activacion: ['TICKET: {TICKET}', TPL_HEAD + 'ACTIVACION', 'EQUIPOS ACTIVADOS: ', '', 'ESTADO:  ACTIVADO', TPL_WHO].join('\n'),
     plan: ['TICKET: {TICKET}', TPL_HEAD + 'CAMBIO DE PLAN', '', 'EQUIPOS ACTIVOS: ', '', 'EQUIPOS RETIRAR: ', '', 'EQUIPOS INSTALAR: ', '', 'ESTADO: ATENDIDO', TPL_WHO].join('\n'),
-    equipo: ['TICKET: {TICKET}', TPL_HEAD + 'CAMBIO DE EQUIPO', 'EQUIPOS RETIRAR: ', '', 'EQUIPOS INSTALAR: ', '', 'CODIGO DE AUT.: ', 'ESTADO:  ACTIVADO', 'REALIZADO POR: {ASESOR}'].join('\n'),
+    equipo: ['TICKET: {TICKET}', TPL_HEAD + 'CAMBIO DE EQUIPO', 'EQUIPOS RETIRAR: ', '', 'EQUIPOS INSTALAR: ', '', 'MOTIVO: ', 'ESTADO:  ACTIVADO', 'REALIZADO POR: {ASESOR}'].join('\n'),
     mesh: ['TICKET: {TICKET}', TPL_HEAD + 'ACTIVACION MESH', 'SERIE REPETIDOR: ', 'ESTADO: REGISTRADO', TPL_WHO].join('\n'),
     reenvio: ['TICKET: {TICKET}', TPL_HEAD + 'REENVÍO', 'EQUIPOS CON REENVIO DE SEÑAL: ', '', 'CONFORMIDAD:  ATENDIDO', TPL_WHO].join('\n'),
     traslado: ['TICKET: {TICKET}', TPL_HEAD + 'TRASLADO EXTERNO', 'EQUIPOS ACTIVADOS: ', '', 'ESTADO:  ACTIVADO', TPL_WHO].join('\n'),
@@ -6080,6 +6080,51 @@
     }
     return true;
   }
+  // Modo "Solo plantilla" · Cambio de equipo: desplegable de MOTIVO.
+  // Escribe la línea directamente en el texto de la plantilla (área de observaciones).
+  const LC_AUT_OPTIONS = ['CAMBIO A DOCSIS 3.0 A 3.1', 'SOT DE CAMBIO DE EQUIPO'];
+  const LC_AUT_LINE_RE = /^(?:MOTIVO|CODIGO DE AUT\.?):.*$/im;
+  function lcSimpleAutRender(f, key) {
+    const root = document.getElementById('sy-template-assist');
+    const host = document.getElementById('sy-template-fields');
+    const obs = document.getElementById('shy-obs');
+    let box = document.getElementById('sy-simple-aut');
+    const show = key === 'equipo' && lcModes.mode === 'simple' && obs && root && host && LC_AUT_LINE_RE.test(obs.value) && lcCanEditFields(f);
+    if (!show) { if (box) box.hidden = true; return; }
+    if (!box) {
+      box = document.createElement('div'); box.id = 'sy-simple-aut'; box.className = 'sy-template-field';
+      const label = document.createElement('label'); label.textContent = 'MOTIVO'; label.htmlFor = 'sy-simple-aut-sel';
+      const sel = document.createElement('select'); sel.className = 'tpl-select'; sel.id = 'sy-simple-aut-sel';
+      sel.add(new Option('— Elige una opción —', '')); LC_AUT_OPTIONS.forEach(v => sel.add(new Option(v, v))); sel.add(new Option('Escribir manualmente', '__OTRO'));
+      const manual = document.createElement('input'); manual.className = 'sy-auth-input'; manual.id = 'sy-simple-aut-manual'; manual.autocomplete = 'off'; manual.placeholder = 'Escribe el código'; manual.style.textTransform = 'uppercase'; manual.setAttribute('aria-label', 'Código de autorización manual');
+      box.append(label, sel, manual);
+      root.insertBefore(box, host);
+      const apply = () => {
+        const obsEl = document.getElementById('shy-obs');
+        const form = closureFormsByTicket.get(box.dataset.ticket);
+        if (!obsEl || !form || !LC_AUT_LINE_RE.test(obsEl.value)) return;
+        const value = sel.value === '__OTRO' ? manual.value.trim().toUpperCase() : sel.value;
+        const text = obsEl.value.replace(LC_AUT_LINE_RE, 'MOTIVO: ' + value);
+        obsEl.value = text; form.obs = text; form.obsEdited = true; form.obsAuto = false; form.obsDirty = true; form.obsEditedAt = Date.now();
+        shyApplyTemplateClosure(form, text); shySaveDraft(form); form.updated = Date.now(); shySave(); shyAutoSize(obsEl);
+      };
+      sel.addEventListener('change', () => { manual.hidden = sel.value !== '__OTRO'; if (sel.value === '__OTRO') manual.focus(); apply(); });
+      manual.addEventListener('input', apply);
+      box._apply = apply;
+    }
+    box.hidden = false;
+    box.dataset.ticket = String(f.ticketnum);
+    // Sincroniza el desplegable con el texto actual, sin pisar lo que el usuario escribe a mano.
+    const sel = box.querySelector('select'), manual = box.querySelector('input');
+    if (!box.contains(document.activeElement)) {
+      const current = (obs.value.match(LC_AUT_LINE_RE)?.[0] || '').replace(/^(?:MOTIVO|CODIGO DE AUT\.?):\s*/i, '').trim();
+      const upper = current.toUpperCase();
+      if (LC_AUT_OPTIONS.includes(upper)) { sel.value = upper; manual.value = ''; }
+      else if (upper) { sel.value = '__OTRO'; manual.value = upper; }
+      else { sel.value = ''; manual.value = ''; }
+      manual.hidden = sel.value !== '__OTRO';
+    }
+  }
   function lcAssistModeRender(f) {
     const root=document.getElementById('sy-template-assist'); if(!root)return;
     const visible=lcCanEditFields(f);root.hidden=!visible;
@@ -6103,6 +6148,7 @@
     if(document.activeElement!==mode)mode.value=lcModes.mode;
     const key=tplResolvedKey(f);
     const fieldsOn=Boolean(key&&lcModes.mode==='fields');host.hidden=!fieldsOn;
+    lcSimpleAutRender(f,key);
     const signature=String(f.ticketnum)+'|'+key+'|'+lcModes.mode;
     if(lcModes.rendered===signature)return;
     lcModes.rendered=signature;host.replaceChildren();lcModes.entries=[];
@@ -6216,6 +6262,23 @@
         const sync=()=>{row.hidden=!pending();};
         sync();sel?.addEventListener('change',sync);lcModes.confManual?.addEventListener('input',sync);
         lcModes.entries.push({index,label:'OBS',state:()=>inp.value,get:()=>pending()?inp.value.trim().toUpperCase():''});
+        return;
+      }
+      if(key==='equipo'&&parts&&/^(?:MOTIVO|CODIGO DE AUT\.?)$/i.test(parts[1])){
+        const AUT_OPTIONS=['CAMBIO A DOCSIS 3.0 A 3.1','SOT DE CAMBIO DE EQUIPO'];
+        const row=document.createElement('div');row.className='sy-template-field';
+        const title=document.createElement('label');title.textContent='MOTIVO';
+        const sel=document.createElement('select');sel.className='tpl-select';sel.id='sy-fill-'+index;title.htmlFor=sel.id;
+        sel.add(new Option('— Elige una opción —',''));AUT_OPTIONS.forEach(v=>sel.add(new Option(v,v)));sel.add(new Option('Escribir manualmente','__OTRO'));
+        const manual=document.createElement('input');manual.className='sy-auth-input';manual.autocomplete='off';manual.placeholder='Escribe el código';manual.style.textTransform='uppercase';manual.setAttribute('aria-label','Código de autorización manual');
+        const saved=String(typeof localDraft[index]==='string'?localDraft[index]:parts[2]).trim();
+        if(saved.startsWith('@@')){sel.value='__OTRO';manual.value=saved.slice(2);}
+        else sel.value=AUT_OPTIONS.includes(saved.toUpperCase())?saved.toUpperCase():'';
+        const syncManual=()=>{manual.hidden=sel.value!=='__OTRO';};syncManual();
+        sel.addEventListener('change',()=>{syncManual();if(sel.value==='__OTRO')manual.focus();});
+        row.append(title,sel,manual);host.append(row);
+        const autText=()=>sel.value==='__OTRO'?manual.value.trim().toUpperCase():sel.value;
+        lcModes.entries.push({index,label:parts[1],state:()=>sel.value==='__OTRO'?'@@'+manual.value:sel.value,get:()=>autText()});
         return;
       }
       if(!parts||/^(?:N\. TICKET|TICKET|REALIZADO POR|ESTADO|CONFORMIDAD)$/i.test(parts[1]))return;
