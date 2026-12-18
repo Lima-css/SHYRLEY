@@ -1515,3 +1515,17 @@ img.sy-ocr-photo-highlight{outline:2px solid #d64480!important;outline-offset:2p
 
 /* Selector de plantilla / motivo */
 #sy-template-detected{display:block;margin-top:3px;color:#915271;font-size:10px}
+
+/* Portado de LUCARIO-EXP (solo disposición; colores propios de SHYRLEY):
+   botón Escanear junto a Serie o MAC, Quitar a todo el ancho */
+#sy-template-fields .sy-auth-equipment-row:has(>.sy-template-ocr){grid-template-columns:minmax(0,1fr) 36px}
+#sy-template-fields .sy-auth-equipment-row>.sy-template-ocr{grid-column:2;grid-row:auto;justify-self:stretch;align-self:stretch;width:auto;min-height:31px}
+#sy-template-assist .sy-eq-plantillas .sy-auth-equipment-row>input[aria-label="Serie o MAC"]{grid-column:1;grid-row:3}
+#sy-template-assist .sy-eq-plantillas .sy-auth-equipment-row>.sy-template-ocr{grid-column:2;grid-row:3;justify-self:stretch;align-self:stretch}
+#sy-template-assist .sy-auth-equipment-row:not([data-role]):has(>.sy-template-ocr){grid-template-columns:minmax(0,1fr) 36px}
+#sy-template-assist .sy-auth-equipment-row:not([data-role])>input[aria-label="Serie o MAC"]{grid-column:1;grid-row:1}
+#sy-template-assist .sy-auth-equipment-row:not([data-role])>.sy-template-ocr{grid-column:2;grid-row:1;justify-self:stretch;align-self:stretch}
+#sy-template-assist .sy-auth-equipment-row:not([data-role])>button[aria-label="Quitar este equipo"]{grid-column:1/-1}
+#sy-auth-modal .sy-auth-equipment-row:has(>.sy-template-ocr)>input[aria-label="Serie o MAC"]{grid-column:1;grid-row:1}
+#sy-auth-modal .sy-auth-equipment-row>.sy-template-ocr{grid-column:2;grid-row:1;justify-self:stretch;align-self:stretch}
+#sy-auth-modal .sy-auth-equipment-row>button[aria-label="Quitar este equipo"]{grid-column:1/-1}
