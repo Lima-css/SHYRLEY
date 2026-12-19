@@ -3181,11 +3181,14 @@
     const margin = LC_VIEWPORT_MARGIN;
     const rect = widgetEl.getBoundingClientRect();
     const onRight = rect.left + rect.width / 2 > window.innerWidth / 2;
+    // Conserva la altura donde se soltó, pero siempre pegado a la izquierda o a la derecha.
+    const maxBottom = Math.max(margin, window.innerHeight - rect.height - margin);
+    const bottom = Math.max(margin, Math.min(maxBottom, window.innerHeight - rect.bottom));
     widgetEl.style.top = 'auto';
     widgetEl.style.left = onRight ? 'auto' : `${margin}px`;
     widgetEl.style.right = onRight ? `${margin}px` : 'auto';
-    widgetEl.style.bottom = `${margin}px`;
-    widgetEl.style.setProperty('--sy-safe-bottom', `${margin}px`);
+    widgetEl.style.bottom = `${bottom}px`;
+    widgetEl.style.setProperty('--sy-safe-bottom', `${bottom}px`);
   }
 
   function makeWidgetDraggable(widgetEl, handleEl, onClickWithoutDrag = null) {
@@ -3219,7 +3222,7 @@
     document.addEventListener('mouseup', () => {
       if (!dragging) return;
       dragging = false;
-      if (moved && widgetEl.classList.contains('sy-cube-mode')) snapWidgetToSide(widgetEl);
+      if (moved) snapWidgetToSide(widgetEl);
       else clampWidgetToViewport(widgetEl);
       widgetEl.style.transition = 'width 0.18s ease, height 0.18s ease, box-shadow 0.2s ease';
       if (!moved && typeof onClickWithoutDrag === 'function') onClickWithoutDrag();
