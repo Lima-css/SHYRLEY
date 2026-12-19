@@ -1551,7 +1551,7 @@ img.sy-ocr-photo-highlight{outline:2px solid #d64480!important;outline-offset:2p
 /* Otros tickets con cuenta de 3 min en marcha (abajo del panel de cierre) */
 .shy-pending { margin-top: 10px; display: flex; flex-direction: column; gap: 5px; }
 .shy-pending[hidden] { display: none; }
-.shy-pending-title { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-muted, rgba(255, 255, 255, 0.55)); }
+.shy-pending-title { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--sh-ink,#7b3350); }
 .shy-pending-item {
   display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 999px;
   background: rgba(255, 184, 77, 0.12); color: #d98a1c;

@@ -3067,7 +3067,19 @@
       container.classList.remove('sy-cube-mode');
     }
     // La anchura cambia al minimizar/restaurar: volver a limitar posición.
-    requestAnimationFrame(() => clampWidgetToViewport(container));
+    requestAnimationFrame(() => {
+      if (isMinimizedToCube) {
+        // La burbuja queda anclada abajo, en el lado izquierdo o derecho donde estaba: no se mueve.
+        const r = container.getBoundingClientRect();
+        const onRight = r.left + r.width / 2 > window.innerWidth / 2;
+        container.style.top = 'auto';
+        container.style.left = onRight ? 'auto' : '8px';
+        container.style.right = onRight ? '8px' : 'auto';
+        container.style.bottom = '8px';
+        return;
+      }
+      clampWidgetToViewport(container);
+    });
     updateCubeStatusUI();
   }
 
@@ -5884,9 +5896,8 @@
     });
 
     makeWidgetDraggable(container, dragHandle);
-    makeWidgetDraggable(container, miniCube, () => {
-      genieRestore(container);
-    });
+    // La burbuja no se arrastra: solo un clic la restaura.
+    miniCube.addEventListener('click', () => genieRestore(container));
 
     // Un formulario más alto nunca empuja la cabecera fuera de la pantalla.
     // ResizeObserver observa solo el contenedor: no usa mutaciones del contenido.
@@ -6516,7 +6527,7 @@
         }
         const box=document.createElement('div');box.id='sy-tpl-gear-'+index+(/retirar/i.test(label)?'-remove':'');
         // Cambio de plan usa la distribución simple (serie + 🎯, Quitar a todo el ancho), sin EMTA/ONT ni Deco/Repetidor.
-        if(['activacion','reenvio'].includes(key)&&!/retirar/i.test(label))box.dataset.layout='plantillas';
+        if(['activacion','reenvio','traslado','traslado_interno'].includes(key)&&!/retirar/i.test(label))box.dataset.layout='plantillas';
         box.dataset.addLabel=/retirar/i.test(label)?'+ Retiro':/instalar/i.test(label)?'+ Instalación':'+ Equipo';group.append(box);host.append(group);
         const list=authEquipmentList(box,catalog,true,true);list.reset();
         const rows=()=>[...box.querySelectorAll('.sy-auth-equipment-row')];
