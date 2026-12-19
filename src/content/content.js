@@ -3072,6 +3072,10 @@
     const container = document.getElementById('shyrley-copilot-container');
     if (!container) return;
 
+    // Lado decidido con el widget todavía abierto, antes de cambiar su anchura.
+    const openRect = container.getBoundingClientRect();
+    const onRight = openRect.left + openRect.width / 2 > window.innerWidth / 2;
+
     if (isMinimizedToCube) {
       container.classList.add('sy-cube-mode');
     } else {
@@ -3081,8 +3085,6 @@
     requestAnimationFrame(() => {
       if (isMinimizedToCube) {
         // La burbuja queda anclada abajo, en el lado izquierdo o derecho donde estaba: no se mueve.
-        const r = container.getBoundingClientRect();
-        const onRight = r.left + r.width / 2 > window.innerWidth / 2;
         container.style.top = 'auto';
         container.style.left = onRight ? 'auto' : '8px';
         container.style.right = onRight ? '8px' : 'auto';
