@@ -5670,8 +5670,23 @@
     const imgHappy = getAssetUrl('assets/blissey_happy.png');
     const imgChibi = getAssetUrl('assets/blissey_icono.png');
 
+    // Si la imagen de la burbuja no carga, usa el otro asset y, si tampoco, un emoji.
+    const bindCubeIconFallback = () => {
+      const icon = container.querySelector('#sy-cube-icon');
+      if (!icon) return;
+      let step = 0;
+      icon.addEventListener('error', () => {
+        step += 1;
+        if (step === 1) { icon.src = imgChibi; return; }
+        const emoji = document.createElement('span');
+        emoji.className = icon.className;
+        emoji.textContent = '🌸';
+        emoji.setAttribute('aria-hidden', 'true');
+        icon.replaceWith(emoji);
+      });
+    };
     container.innerHTML = `
-      <div class="sy-mini-cube" id="sy-mini-cube" title="SHYRLEY (arrastra para mover)">
+      <div class="sy-mini-cube" id="sy-mini-cube" title="SHYRLEY (clic para restaurar)">
         <span class="sy-flower" aria-hidden="true"><i class="sy-petal"></i><i class="sy-petal"></i><i class="sy-petal"></i><i class="sy-petal"></i><i class="sy-petal"></i><i class="sy-petal"></i><i class="sy-petal"></i><i class="sy-petal"></i></span>
         <span id="sy-cube-dot" class="sy-cube-dot ${isScanningQueue ? 'active' : 'paused'}"></span>
         <img id="sy-cube-icon" class="sy-cube-icon" src="${imgHappy}" alt="">
@@ -5880,6 +5895,7 @@
         </div>
       </div>
     `;
+    bindCubeIconFallback();
 
     document.body.appendChild(container);
     initAdvisorEditor(container);
