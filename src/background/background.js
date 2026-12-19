@@ -67,7 +67,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     chrome.notifications.create(nid, {
       type: "basic",
       iconUrl: chrome.runtime.getURL("assets/icons/icon128.png"),
-      title: String(request.title || "🐺 SHYRLEY").slice(0, 80),
+      title: String(request.title || "🌸 SHYRLEY").slice(0, 80),
       message: String(request.body || "").slice(0, 180),
       priority: 2
     });
@@ -100,8 +100,8 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     }
 
     const titleText = request.ticketNum
-      ? `🐺 Nuevo ticket #${request.ticketNum}`
-      : `🐺 Nuevo ticket`;
+      ? `🌸 Nuevo ticket #${request.ticketNum}`
+      : `🌸 Nuevo ticket`;
 
     const bodyText = request.techName
       ? `${request.techName}`
