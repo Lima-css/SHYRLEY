@@ -3016,7 +3016,7 @@
 
   // Se cambia con localStorage.shyrley_anim_style = genie | escala | resorte | circulo | giro3d | disolver | deslizar
   const ANIM_STYLES = ['genie', 'escala', 'resorte', 'circulo', 'giro3d', 'disolver', 'deslizar'];
-  const animStyle = () => { const s = localStorage.getItem('shyrley_anim_style'); return ANIM_STYLES.includes(s) ? s : 'deslizar'; };
+  const animStyle = () => { const s = localStorage.getItem('shyrley_anim_style'); return ANIM_STYLES.includes(s) ? s : 'escala'; };
   function animFrames(w, h, neckX, onRight) {
     const style = animStyle();
     if (style === 'genie') return genieFrames(w, h, neckX);
@@ -3043,6 +3043,8 @@
     if (!container || genieReduced() || container.classList.contains('sy-cube-mode')) return setMinimizedToCube(true);
     const r = container.getBoundingClientRect();
     const onRight = r.left + r.width / 2 > window.innerWidth / 2;
+    // El lado se guarda antes del efecto: al final el widget ya está encogido y no diría su lado real.
+    container.dataset.side = onRight ? 'right' : 'left';
     const anim = container.animate(animFrames(r.width, r.height, onRight ? r.width - 26 : 26, onRight), { duration: 520, easing: animEasing(), fill: 'forwards' });
     anim.onfinish = () => { setMinimizedToCube(true); anim.cancel(); };
   }
@@ -3057,7 +3059,14 @@
       const r1 = container.getBoundingClientRect();
       const frames = animFrames(r1.width, r1.height, onRight ? r1.width - 26 : 26, onRight).reverse();
       const anim = container.animate(frames, { duration: 520, easing: animEasing() });
-      anim.onfinish = () => container.classList.remove('sy-genie');
+      anim.onfinish = () => {
+        container.classList.remove('sy-genie');
+        // Al terminar el efecto, el widget queda pegado al mismo lado y abajo.
+        container.style.top = 'auto';
+        container.style.bottom = '8px';
+        container.style.left = onRight ? 'auto' : '8px';
+        container.style.right = onRight ? '8px' : 'auto';
+      };
       anim.oncancel = () => container.classList.remove('sy-genie');
     });
   }
@@ -3072,9 +3081,10 @@
     const container = document.getElementById('shyrley-copilot-container');
     if (!container) return;
 
-    // Lado decidido con el widget todavía abierto, antes de cambiar su anchura.
-    const openRect = container.getBoundingClientRect();
-    const onRight = openRect.left + openRect.width / 2 > window.innerWidth / 2;
+    // Lado decidido antes de cambiar la anchura: la burbuja y el widget se quedan en el mismo lado.
+    const before = container.getBoundingClientRect();
+    const onRight = container.dataset.side ? container.dataset.side === 'right' : before.left + before.width / 2 > window.innerWidth / 2;
+    delete container.dataset.side;
 
     if (isMinimizedToCube) {
       container.classList.add('sy-cube-mode');
@@ -3089,6 +3099,14 @@
         container.style.left = onRight ? 'auto' : '8px';
         container.style.right = onRight ? '8px' : 'auto';
         container.style.bottom = '8px';
+        return;
+      }
+      if (!isMinimizedToCube) {
+        // Al restaurar, el widget vuelve pegado al mismo lado y abajo: nunca se sale de la pantalla.
+        container.style.top = 'auto';
+        container.style.bottom = '8px';
+        container.style.left = onRight ? 'auto' : '8px';
+        container.style.right = onRight ? '8px' : 'auto';
         return;
       }
       clampWidgetToViewport(container);
@@ -3168,22 +3186,23 @@
     const height = Math.min(rect.height, viewportH - Math.min(margin * 2, viewportH));
     const left = Math.max(margin, Math.min(viewportW - width - margin, rect.left));
     const bottom = Math.max(margin, Math.min(viewportH - height - margin, viewportH - rect.bottom));
+    // Se conserva el lado (izquierda o derecha) en el que estaba el widget.
+    const onRight = rect.left + rect.width / 2 > viewportW / 2;
     widgetEl.style.top = 'auto';
-    widgetEl.style.right = 'auto';
-    widgetEl.style.left = `${left}px`;
+    widgetEl.style.right = onRight ? `${margin}px` : 'auto';
+    widgetEl.style.left = onRight ? 'auto' : `${left}px`;
     widgetEl.style.bottom = `${bottom}px`;
     widgetEl.style.setProperty('--sy-safe-bottom', `${bottom}px`);
   }
 
-  // Burbuja: al soltarla se va a la esquina de abajo, a la izquierda o a la derecha, la más cercana.
+  // Widget y burbuja: al soltarlos se van a la esquina de abajo, a la izquierda o a la derecha, la más cercana.
   function snapWidgetToSide(widgetEl) {
     if (!widgetEl || widgetEl.style.display === 'none') return;
     const margin = LC_VIEWPORT_MARGIN;
     const rect = widgetEl.getBoundingClientRect();
     const onRight = rect.left + rect.width / 2 > window.innerWidth / 2;
-    // Conserva la altura donde se soltó, pero siempre pegado a la izquierda o a la derecha.
-    const maxBottom = Math.max(margin, window.innerHeight - rect.height - margin);
-    const bottom = Math.max(margin, Math.min(maxBottom, window.innerHeight - rect.bottom));
+    // Siempre en la esquina de abajo, a la izquierda o a la derecha: no se queda a media altura.
+    const bottom = margin;
     widgetEl.style.top = 'auto';
     widgetEl.style.left = onRight ? 'auto' : `${margin}px`;
     widgetEl.style.right = onRight ? `${margin}px` : 'auto';
