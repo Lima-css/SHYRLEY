@@ -1568,3 +1568,6 @@ img.sy-ocr-photo-highlight{outline:2px solid #d64480!important;outline-offset:2p
 }
 .shy-pending-time { margin-left: auto; }
 @media (prefers-reduced-motion: reduce) { .shy-pending-item { transition: none; } }
+
+/* Efecto Genie al minimizar/restaurar (portado de Lucario) */
+.shyrley-copilot-widget.sy-genie { transition: none !important; }
