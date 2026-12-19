@@ -3203,11 +3203,17 @@
     const onRight = rect.left + rect.width / 2 > window.innerWidth / 2;
     // Siempre en la esquina de abajo, a la izquierda o a la derecha: no se queda a media altura.
     const bottom = margin;
+    // Se anima hasta la esquina: `left` en píxeles en ambos lados, porque auto no se puede animar.
+    const targetLeft = onRight ? Math.max(margin, window.innerWidth - rect.width - margin) : margin;
+    const restore = widgetEl.style.transition;
+    widgetEl.style.transition = 'left .25s cubic-bezier(.2,.7,.2,1), bottom .25s cubic-bezier(.2,.7,.2,1)';
     widgetEl.style.top = 'auto';
-    widgetEl.style.left = onRight ? 'auto' : `${margin}px`;
-    widgetEl.style.right = onRight ? `${margin}px` : 'auto';
+    widgetEl.style.right = 'auto';
+    widgetEl.style.left = `${targetLeft}px`;
     widgetEl.style.bottom = `${bottom}px`;
     widgetEl.style.setProperty('--sy-safe-bottom', `${bottom}px`);
+    clearTimeout(widgetEl._snapTimer);
+    widgetEl._snapTimer = setTimeout(() => { widgetEl.style.transition = restore; }, 280);
   }
 
   function makeWidgetDraggable(widgetEl, handleEl, onClickWithoutDrag = null) {
@@ -3241,9 +3247,9 @@
     document.addEventListener('mouseup', () => {
       if (!dragging) return;
       dragging = false;
+      widgetEl.style.transition = 'width 0.18s ease, height 0.18s ease, box-shadow 0.2s ease';
       if (moved) snapWidgetToSide(widgetEl);
       else clampWidgetToViewport(widgetEl);
-      widgetEl.style.transition = 'width 0.18s ease, height 0.18s ease, box-shadow 0.2s ease';
       if (!moved && typeof onClickWithoutDrag === 'function') onClickWithoutDrag();
     });
   }
