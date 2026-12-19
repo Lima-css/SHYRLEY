@@ -3175,6 +3175,19 @@
     widgetEl.style.setProperty('--sy-safe-bottom', `${bottom}px`);
   }
 
+  // Burbuja: al soltarla se va a la esquina de abajo, a la izquierda o a la derecha, la más cercana.
+  function snapWidgetToSide(widgetEl) {
+    if (!widgetEl || widgetEl.style.display === 'none') return;
+    const margin = LC_VIEWPORT_MARGIN;
+    const rect = widgetEl.getBoundingClientRect();
+    const onRight = rect.left + rect.width / 2 > window.innerWidth / 2;
+    widgetEl.style.top = 'auto';
+    widgetEl.style.left = onRight ? 'auto' : `${margin}px`;
+    widgetEl.style.right = onRight ? `${margin}px` : 'auto';
+    widgetEl.style.bottom = `${margin}px`;
+    widgetEl.style.setProperty('--sy-safe-bottom', `${margin}px`);
+  }
+
   function makeWidgetDraggable(widgetEl, handleEl, onClickWithoutDrag = null) {
     let dragging = false, moved = false;
     let startX = 0, startY = 0, startLeft = 0, startTop = 0;
@@ -3198,6 +3211,7 @@
       const left = Math.max(margin, Math.min(window.innerWidth - width - margin, startLeft + dx));
       const top = Math.max(margin, Math.min(window.innerHeight - height - margin, startTop + dy));
       const bottom = window.innerHeight - top - height;
+      widgetEl.style.right = 'auto';
       widgetEl.style.left = `${left}px`;
       widgetEl.style.bottom = `${bottom}px`;
       widgetEl.style.setProperty('--sy-safe-bottom', `${bottom}px`);
@@ -3205,7 +3219,8 @@
     document.addEventListener('mouseup', () => {
       if (!dragging) return;
       dragging = false;
-      clampWidgetToViewport(widgetEl);
+      if (moved && widgetEl.classList.contains('sy-cube-mode')) snapWidgetToSide(widgetEl);
+      else clampWidgetToViewport(widgetEl);
       widgetEl.style.transition = 'width 0.18s ease, height 0.18s ease, box-shadow 0.2s ease';
       if (!moved && typeof onClickWithoutDrag === 'function') onClickWithoutDrag();
     });
@@ -5930,8 +5945,8 @@
     updateDisableTabUI();
 
     makeWidgetDraggable(container, dragHandle);
-    // La burbuja no se arrastra: solo un clic la restaura.
-    miniCube.addEventListener('click', () => genieRestore(container));
+    // La burbuja se mueve con el mouse y al soltarla se acomoda a la izquierda o derecha; un clic sin mover la restaura.
+    makeWidgetDraggable(container, miniCube, () => genieRestore(container));
 
     // Un formulario más alto nunca empuja la cabecera fuera de la pantalla.
     // ResizeObserver observa solo el contenedor: no usa mutaciones del contenido.
