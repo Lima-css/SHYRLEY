@@ -1585,3 +1585,7 @@ img.sy-ocr-photo-highlight{outline:2px solid #d64480!important;outline-offset:2p
 /* Autocompletado: "Equipo activado" y HFC/FTTH arriba del campo de serie */
 #sy-template-assist .sy-eq-plantillas .sy-eq-heading{grid-row:1}
 #sy-template-assist .sy-eq-plantillas .sy-eq-tech{grid-row:2}
+
+/* Activo / Desactivado en esta pestaña (portado de Lucario) */
+.sy-cube-dot.disabled, .sy-mini-cube .sy-cube-dot.disabled { background:#ff4d5e; box-shadow:0 0 6px #ff4d5e; }
+.sy-btn-disable-tab.is-off { color:#b42345; border-color:rgba(255,107,129,.5); background:rgba(255,107,129,.16); }

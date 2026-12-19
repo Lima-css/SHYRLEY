@@ -2705,8 +2705,19 @@
   function updateCubeStatusUI() {
     const cubeDot = document.getElementById('sy-cube-dot');
     if (cubeDot) {
-      cubeDot.className = `sy-cube-dot ${isScanningQueue && !isDisabledInThisTab ? 'active' : 'paused'}`;
+      cubeDot.className = `sy-cube-dot ${isDisabledInThisTab ? 'disabled' : isScanningQueue ? 'active' : 'paused'}`;
     }
+  }
+
+  // Botón Activo / Desactivado: al pulsarlo se apaga o enciende la función en esta pestaña.
+  function updateDisableTabUI() {
+    const btn = document.getElementById('sy-btn-disable-tab');
+    if (btn) {
+      btn.textContent = isDisabledInThisTab ? '🔴 Desactivado' : '🟢 Activo';
+      btn.classList.toggle('is-off', isDisabledInThisTab);
+      btn.setAttribute('aria-pressed', String(isDisabledInThisTab));
+    }
+    updateCubeStatusUI();
   }
 
   function updateGreetingPauseUI() {
@@ -3097,9 +3108,8 @@
       lcStopOcr();
       stopScannerIfRunning();
       if (manualObserver) manualObserver.disconnect();
-      if (mainWidget) mainWidget.style.display = 'none';
-      if (miniPill) miniPill.style.display = 'flex';
-      showToast("No activo en esta pestaña", "warning");
+      updateDisableTabUI();
+      showToast("Desactivado en esta pestaña", "warning");
     } else {
       if (miniPill) miniPill.style.display = 'none';
       if (mainWidget) mainWidget.style.display = 'block';
@@ -3107,7 +3117,7 @@
       if (!isScanningQueue) {
         toggleScanner();
       }
-      updateCubeStatusUI();
+      updateDisableTabUI();
       showToast("Activo en esta pestaña (Auto-atención 2° plano activa)", "success");
     }
   }
@@ -5892,8 +5902,9 @@
     });
 
     disableTabBtn.addEventListener('click', () => {
-      setTabDisabledState(true);
+      setTabDisabledState(!isDisabledInThisTab);
     });
+    updateDisableTabUI();
 
     makeWidgetDraggable(container, dragHandle);
     // La burbuja no se arrastra: solo un clic la restaura.
