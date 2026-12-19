@@ -1377,8 +1377,6 @@
 #sy-template-fields legend{font:750 10px/1.3 system-ui;color:var(--sh-ink,#7b3350);padding:0 4px}
 #sy-template-fields .sy-auth-equipment-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:4px 0;padding:5px;background:#fff;border:1px solid #ffd3e0;border-radius:7px}
 #sy-template-fields .sy-auth-equipment-row :is(input,select){grid-column:1/-1;min-width:0;width:100%}
-#sy-template-fields .sy-auth-equipment-row:has(>.sy-template-ocr) >input:first-child{grid-column:1;grid-row:1}
-#sy-template-fields .sy-auth-equipment-row>.sy-template-ocr{grid-column:2;grid-row:1;width:30px;min-height:28px;padding:0}
 #sy-template-fields input,#sy-template-fields select{min-width:0;box-sizing:border-box}
 .sy-template-field{display:grid;gap:4px;color:var(--sh-ink,#7b3350)}
 .sy-template-field label{font-size:11px;font-weight:720}
@@ -1571,3 +1569,19 @@ img.sy-ocr-photo-highlight{outline:2px solid #d64480!important;outline-offset:2p
 
 /* Efecto Genie al minimizar/restaurar (portado de Lucario) */
 .shyrley-copilot-widget.sy-genie { transition: none !important; }
+
+/* Escanear junto a la serie y Quitar (portado de Lucario) */
+#sy-template-assist .sy-eq-plantillas .sy-auth-equipment-row>input[aria-label="Serie o MAC"]{grid-column:1;grid-row:2}
+#sy-template-assist .sy-eq-plantillas .sy-auth-equipment-row>.sy-template-ocr{grid-column:2;grid-row:2;justify-self:stretch;align-self:stretch}
+/* Retirar / instalar: 🎯 al lado de Quitar, con el serial a todo el ancho */
+#sy-template-assist .sy-auth-equipment-row:not([data-role]):has(>.sy-template-ocr){grid-template-columns:minmax(0,1fr) 36px}
+#sy-template-assist .sy-auth-equipment-row:not([data-role]):has(>.sy-template-ocr)>input[aria-label="Serie o MAC"]{grid-column:1;grid-row:1}
+#sy-template-assist .sy-auth-equipment-row:not([data-role])>.sy-template-ocr{grid-column:2;grid-row:1;justify-self:stretch;align-self:stretch}
+#sy-template-assist .sy-auth-equipment-row:not([data-role])>button[aria-label="Quitar este equipo"]{grid-column:1/-1}
+/* Código de autorización (modal): 🎯 al costado del campo Serie o MAC */
+#sy-auth-modal .sy-auth-equipment-row:has(>.sy-template-ocr)>input[aria-label="Serie o MAC"]{grid-column:1;grid-row:1}
+#sy-auth-modal .sy-auth-equipment-row>.sy-template-ocr{grid-column:2;grid-row:1;justify-self:stretch;align-self:stretch}
+#sy-auth-modal .sy-auth-equipment-row>button[aria-label="Quitar este equipo"]{grid-column:1/-1}
+/* Autocompletado: "Equipo activado" y HFC/FTTH arriba del campo de serie */
+#sy-template-assist .sy-eq-plantillas .sy-eq-heading{grid-row:1}
+#sy-template-assist .sy-eq-plantillas .sy-eq-tech{grid-row:2}
