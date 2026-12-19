@@ -3003,11 +3003,36 @@
   }
   const genieReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // Se cambia con localStorage.shyrley_anim_style = genie | escala | resorte | circulo | giro3d | disolver | deslizar
+  const ANIM_STYLES = ['genie', 'escala', 'resorte', 'circulo', 'giro3d', 'disolver', 'deslizar'];
+  const animStyle = () => { const s = localStorage.getItem('shyrley_anim_style'); return ANIM_STYLES.includes(s) ? s : 'deslizar'; };
+  function animFrames(w, h, neckX, onRight) {
+    const style = animStyle();
+    if (style === 'genie') return genieFrames(w, h, neckX);
+    const dx = neckX - w / 2, dy = h - 26 - h / 2;       // hacia la burbuja
+    const toCube = `translate(${dx}px, ${dy}px)`;
+    switch (style) {
+      case 'escala': return [{ transform: 'none', opacity: 1 }, { transform: `${toCube} scale(.12)`, opacity: 0 }];
+      case 'resorte': return [{ transform: 'none', opacity: 1 }, { transform: 'scale(1.06)', opacity: 1, offset: 0.25 }, { transform: `${toCube} scale(.1)`, opacity: 0 }];
+      case 'circulo': {
+        const cx = (neckX / w * 100).toFixed(1), cy = ((h - 26) / h * 100).toFixed(1);
+        return [{ clipPath: `circle(150% at ${cx}% ${cy}%)`, opacity: 1 }, { clipPath: `circle(0% at ${cx}% ${cy}%)`, opacity: 0 }];
+      }
+      case 'giro3d': return [{ transform: 'perspective(700px) rotateY(0deg)', opacity: 1 }, { transform: `perspective(700px) rotateY(${onRight ? 80 : -80}deg) ${toCube} scale(.3)`, opacity: 0 }];
+      case 'disolver': return [{ filter: 'blur(0px)', opacity: 1, transform: 'none' }, { filter: 'blur(12px)', opacity: 0, transform: 'scale(.9)' }];
+      default: return [{ transform: 'none', opacity: 1 }, { transform: `translateX(${onRight ? window.innerWidth : -window.innerWidth}px)`, opacity: 0 }]; // deslizar
+    }
+  }
+  const animEasing = () => animStyle() === 'genie' ? 'linear' : 'cubic-bezier(0.32, 0.72, 0, 1)';
+
+  // Mientras corre el efecto, el transform/clip-path del widget falsea su tamaño: no se limita su posición.
+  let genieBusy = false;
+
   function genieMinimize(container) {
     if (!container || genieReduced() || container.classList.contains('sy-cube-mode')) return setMinimizedToCube(true);
     const r = container.getBoundingClientRect();
     const onRight = r.left + r.width / 2 > window.innerWidth / 2;
-    const anim = container.animate(genieFrames(r.width, r.height, onRight ? r.width - 26 : 26), { duration: 520, easing: 'linear', fill: 'forwards' });
+    const anim = container.animate(animFrames(r.width, r.height, onRight ? r.width - 26 : 26, onRight), { duration: 520, easing: animEasing(), fill: 'forwards' });
     anim.onfinish = () => { setMinimizedToCube(true); anim.cancel(); };
   }
 
@@ -3019,8 +3044,8 @@
     setMinimizedToCube(false);
     requestAnimationFrame(() => {
       const r1 = container.getBoundingClientRect();
-      const frames = genieFrames(r1.width, r1.height, onRight ? r1.width - 26 : 26).reverse();
-      const anim = container.animate(frames, { duration: 520, easing: 'linear' });
+      const frames = animFrames(r1.width, r1.height, onRight ? r1.width - 26 : 26, onRight).reverse();
+      const anim = container.animate(frames, { duration: 520, easing: animEasing() });
       anim.onfinish = () => container.classList.remove('sy-genie');
       anim.oncancel = () => container.classList.remove('sy-genie');
     });
