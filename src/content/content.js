@@ -3909,7 +3909,6 @@
     { key: 'plan',         label: 'Cambio de plan' },
     { key: 'equipo',       label: 'Cambio de equipo' },
     { key: 'mesh',         label: 'Registro de repetidor / Activación Mesh' },
-    { key: 'registro',     label: 'Registro de equipo' },
     { key: 'reenvio',      label: 'Reenvío' },
     { key: 'traslado',     label: 'Traslado externo' },
     { key: 'traslado_interno', label: 'Traslado interno' },
@@ -4110,7 +4109,6 @@
     if (/cambio\s+de\s+equipo/.test(intent)) return 'equipo';
     if (/traslado\s+interno/.test(intent)) return 'traslado_interno';
     if (/traslado\s+externo|traslado/.test(intent)) return 'traslado';
-    if (/registro\s+(?:de\s+)?equipo/.test(intent)) return 'registro';
     if (/(?:generar|generacion)(?:\s+de)?(?:\s+sot)?\s+(?:mantto|manto|mantenimiento)/.test(intent)) return 'mantto';
     if (/derivacion\s+(?:a\s+)?pext|derivacion\s+a\s+planta\s+externa/.test(intent)) {
       const tech = tplTech(servicio, sub, full);
@@ -5638,8 +5636,6 @@
             </div>
           </div>
           <section id="sy-template-assist" hidden>
-            <label class="shy-label" for="sy-template-mode">Modo</label>
-            <select class="tpl-select" id="sy-template-mode"><option value="simple">Solo plantilla</option><option value="fields">Autocompletado</option></select>
             <div id="sy-template-fallback-wrap"><label class="shy-label" for="sy-template-fallback">Plantilla / motivo</label><select class="tpl-select" id="sy-template-fallback"><option value="">Usar motivo detectado automáticamente</option></select><small class="sy-template-detected" id="sy-template-detected" aria-live="polite"></small></div>
             <div id="sy-template-fields" hidden></div>
           </section>
@@ -5814,7 +5810,7 @@
   }
 
   // Plantillas: una sola resolución de gestión para ambos modos.
-  const lcModes = { mode:'simple', rendered:'', entries:[] };
+  const lcModes = { mode:'fields', rendered:'', entries:[] };
   let lcOcrJob = null;
   // Último resultado del OCR (texto, tecnología, serie y modelo). Solo uso interno: no se muestra.
   let lcOcrLast = null;
@@ -5830,7 +5826,6 @@
       if(!key&&/\b(?:instalacion|activacion)\b/.test(servicio))key='activacion';
       if(!key&&/\breenvio\b/.test(servicio))key='reenvio';
     }
-    if(!key&&/\bregistro(?: de)? equipo\b/.test(sub+' '+servicio))key='registro';
     if(key==='pext_ftth'||key==='pext_hfc'){
       const detail=String(context||'').match(/^\s*(?:Detalle|Tipo de derivaci[oó]n)[ \t]*:[ \t]*([^\r\n]+)/im);
       const choice=shyNorm(detail?.[1]||servicio);
@@ -6153,8 +6148,6 @@
     }
     const defaultPick=Object.hasOwn(TPL_DEFAULTS,auto||'')?auto:(auto?.startsWith('pext_')&&f.pextType?f.pextType:'');
     if(document.activeElement!==pick)pick.value=f.lcLocalTemplate||defaultPick;
-    const mode=document.getElementById('sy-template-mode');
-    if(document.activeElement!==mode)mode.value=lcModes.mode;
     const key=tplResolvedKey(f);
     const fieldsOn=Boolean(key&&lcModes.mode==='fields');host.hidden=!fieldsOn;
     lcSimpleAutRender(f,key);
@@ -6425,7 +6418,6 @@
   function lcInitTools() {
     const id=(x)=>document.getElementById(x);
     const locate=()=>{const key=lcCurrentTicket();return key?shyEnsureForm(key):null;};
-    id('sy-template-mode').onchange=e=>{lcModes.mode=e.target.value==='fields'?'fields':'simple';shyRender();};
     id('sy-toa-equipment-prepare').onclick=lcPrepareFromToa;
     id('sy-template-fallback').onchange=e=>{
       const f=locate();if(!lcCanEditFields(f))return;
