@@ -3045,8 +3045,13 @@
     const onRight = r.left + r.width / 2 > window.innerWidth / 2;
     // El lado se guarda antes del efecto: al final el widget ya está encogido y no diría su lado real.
     container.dataset.side = onRight ? 'right' : 'left';
+    container.classList.add('sy-genie');   // sin transiciones CSS durante el efecto
     const anim = container.animate(animFrames(r.width, r.height, onRight ? r.width - 26 : 26, onRight), { duration: 520, easing: animEasing(), fill: 'forwards' });
-    anim.onfinish = () => { setMinimizedToCube(true); anim.cancel(); };
+    anim.onfinish = () => {
+      setMinimizedToCube(true);
+      anim.cancel();
+      requestAnimationFrame(() => requestAnimationFrame(() => container.classList.remove('sy-genie')));
+    };
   }
 
   function genieRestore(container) {
@@ -3088,6 +3093,11 @@
 
     if (isMinimizedToCube) {
       container.classList.add('sy-cube-mode');
+      // Anclaje inmediato: si esperara al siguiente frame, la burbuja daría un salto.
+      container.style.top = 'auto';
+      container.style.left = onRight ? 'auto' : '8px';
+      container.style.right = onRight ? '8px' : 'auto';
+      container.style.bottom = '8px';
     } else {
       container.classList.remove('sy-cube-mode');
     }
