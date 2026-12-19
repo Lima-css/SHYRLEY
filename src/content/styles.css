@@ -1316,7 +1316,8 @@
   border:1px solid #e8c1cf; background:#fff6f9;
 }
 #sy-toa-status.shy-toa-status[style*="display: none"] { display:none !important; }
-#sy-toa-status .sy-toa-dot { width:12px; height:12px; min-width:12px; border-radius:50%; border:2px solid rgba(255,255,255,.7); box-shadow:0 0 0 1px rgba(0,0,0,.12); }
+#sy-toa-status .sy-toa-dot { width:14px; height:14px; min-width:14px; border-radius:50%; border:2px solid rgba(255,255,255,.45); box-shadow:0 0 0 3px rgba(0,0,0,.18); }
+#sy-toa-status .sy-toa-message { white-space:normal; overflow:visible; text-overflow:clip; line-height:1.35; }
 #sy-toa-status .sy-toa-lines { display:flex; flex:1 1 auto; min-width:0; flex-direction:column; gap:2px; }
 #sy-toa-status .sy-toa-message { font-weight:800; line-height:1.3; }
 #sy-toa-status .sy-toa-worktype { line-height:1.3; white-space:pre-line; overflow-wrap:anywhere; }
