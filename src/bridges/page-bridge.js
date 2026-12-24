@@ -1591,7 +1591,8 @@
         const isGreetingMsg = normMsg.includes('holatecnico') && normMsg.includes('procederemos');
         const dedupKey = `${convId}::${normMsg}`;
         const now = Date.now();
-        const isManualOneMoment = forceManual === true && messageText === 'un momento';
+        // Mensajes manuales que el usuario puede repetir cuantas veces quiera, sin esperas: "un momento" y el aviso de 3 min.
+        const isManualRepeatable = forceManual === true && (messageText === 'un momento' || /de no responder en 3 min/i.test(String(messageText || '')));
 
         // 0. Candado estricto por etapa de conversación (1 solo saludo y 1 sola 2° respuesta por convId o ticketnum)
         if (!forceManual) {
@@ -1630,7 +1631,7 @@
         }
 
         // 1. Candado de Idempotencia por texto: Si ya se envió en los últimos 60s, devolver éxito cacheado sin reenviar
-        if (!isManualOneMoment && recentSentReplies.has(dedupKey)) {
+        if (!isManualRepeatable && recentSentReplies.has(dedupKey)) {
           const cached = recentSentReplies.get(dedupKey);
           if (now - cached.timestamp < 60000) {
             postToContentScript('API_REPLY_RESULT', {
@@ -1754,7 +1755,7 @@
               ? [...cachedInteractionsMap.get(convId)]
               : [];
             const alreadyInRows = existingRows.some(
-              (r) => r && (isManualOneMoment
+              (r) => r && (isManualRepeatable
                 ? r.uuid === replyUuid || (interactionId && String(r.interactionid) === String(interactionId))
                 : normalizeDedupText(r.interactiontext || r.text || r.messagetext || r.lastmessage || '') === normMsg)
             );
@@ -1872,7 +1873,7 @@
                         if (!it) continue;
                         if (
                           (it.uuid && String(it.uuid) === replyUuid) ||
-                          (!isManualOneMoment && isHumanAgentInteraction(it, grp.usertype) && normalizeDedupText(it.interactiontext || '') === normMsg)
+                          (!isManualRepeatable && isHumanAgentInteraction(it, grp.usertype) && normalizeDedupText(it.interactiontext || '') === normMsg)
                         ) {
                           foundInRedux = true;
                           break;
@@ -1880,7 +1881,7 @@
                       }
                       if (foundInRedux) break;
                     }
-                  } else if (!isSelAfter && seenWsAgentEchoes.has(isManualOneMoment ? `${convId}::uuid::${replyUuid}` : dedupKey)) {
+                  } else if (!isSelAfter && seenWsAgentEchoes.has(isManualRepeatable ? `${convId}::uuid::${replyUuid}` : dedupKey)) {
                     foundInRedux = true;
                   }
 
@@ -1893,7 +1894,7 @@
                     }
                   } else {
                     blockedSocketEchoUuids.add(replyUuid);
-                    seenWsAgentEchoes.set(isManualOneMoment ? `${convId}::uuid::${replyUuid}` : dedupKey, Date.now());
+                    seenWsAgentEchoes.set(isManualRepeatable ? `${convId}::uuid::${replyUuid}` : dedupKey, Date.now());
                     store.dispatch({
                       type: 'inbox/NEW_MESSAGE_FROM_CLIENT',
                       payload: {
