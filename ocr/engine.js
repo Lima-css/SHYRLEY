@@ -244,19 +244,34 @@ const isHfcDeco = ['DCX525', 'DTA 101', 'DCX700'].includes(effModel) || (isPlant
 if (isHfcDeco) {
 out.mode = 'deco_emta';
 out.model = ['DCX525', 'DTA 101', 'DCX700'].includes(textModel) ? textModel : selectedModel;
-const uaMatch = rawText.match(/(?:^|\b)(?:U\.?[ \t]*\/?[ \t]*A\.?|UNIT[ \t]+ADD(?:RESS)?)[:;#=\-\s]*([0-9A-Za-z]{2,6}(?:[ \t-][0-9A-Za-z]{2,6}){1,5}|[0-9A-Za-z]{10,24})(?=$|[ \t,;\r\n])/im);
+const uaMatch = rawText.match(/(?:^|\b)(?:U\.?[ \t]*\/?[ \t]*A\.?|UNIT[ \t]+ADD(?:RESS)?)[:;#=\-\s]*([0-9A-Za-z]{2,6}(?:[ \t-][0-9A-Za-z]{2,6}){1,5}|[0-9A-Za-z]{10,24})(?=$|[ \t,;.\r\n])/im);
 if (uaMatch) {
 out.ua = uaMatch[1].trim().replace(/\s*-\s*/g, '-').replace(/\s+/g, '-').toUpperCase();
 }
+// La UA de los decos HD HFC son 16 dígitos. Si la lectura no los da, se repara la línea "UA".
+if (!/^\d{16}$/.test(out.ua.replace(/-/g, ''))) {
+const line = text.match(/(?:^|[\r\n])[^\r\n]*?\bU\.?[ \t]*\/?[ \t]*A\b\.?[ \t]*[:;#=\-]?([^\r\n]+)/);
+const digits = line ? line[1].replace(/[OQD]/g, '0').replace(/[IL|]/g, '1').replace(/[^0-9]/g, '') : '';
+if (digits.length === 16) out.ua = digits;
+}
 const hostMatch = text.match(/(?:H[O0]ST[\s._-]*(?:S\/?[NM]|5\/?N|SERIAL(?:\s*NO\.?)?)|H\/?S\/?N|HSN)[:\s;#=-]*([0-9A-Z][0-9A-Z\-]{5,22})/);
-if (hostMatch) {
+// Serie de estos decos: "M" + 11 caracteres. El OCR suele meter espacios o signos en medio.
+const hostLine = text.match(/(?:H[O0]ST[\s._-]*S[\/.]?[\s]?N|\bS\/?N)[ \t]*[:;#=]?([^\r\n]+)/);
+const hostClean = hostLine ? hostLine[1].replace(/[^0-9A-Z]/g, '') : '';
+if (/^M[0-9A-Z]{11}$/.test(hostClean)) {
+out.serial = hostClean;
+} else if (hostMatch) {
 out.serial = hostMatch[1].replace(/[\s-]+/g, '');
 } else if (allowBareFallback) {
-const lines = text.split(/[\r\n]+/).map(l => l.replace(/\s+/g, '')).filter(l => /^[0-9A-Z]{7,20}$/.test(l));
+const lines = text.split(/[\r\n]+/).filter(l => !/MAC|STB|\bU\/?A\b/.test(l)).map(l => l.replace(/\s+/g, '')).filter(l => /^[0-9A-Z]{7,20}$/.test(l) && /\d{3}/.test(l));
 const cleanUa = out.ua.replace(/[^0-9A-Z]/g, '');
 const candidate = lines.find(l => l !== cleanUa && !/^U\/?A/.test(l));
 if (candidate) out.serial = candidate;
 }
+// Es mejor dejar un campo vacío que rellenarlo con una lectura errónea:
+// UA de deco HD = 16 dígitos que empiezan en 0000; serie que empieza en M = M + 5 dígitos + 6 caracteres.
+if (!/^0000\d{12}$/.test(out.ua.replace(/-/g, ''))) out.ua = '';
+if (/^M/.test(out.serial) && !/^M\d{5}[0-9A-Z]{6}$/.test(out.serial)) out.serial = '';
 return out;
 }
 const isZteDeco = (effModel === 'B866V2-H') ||
