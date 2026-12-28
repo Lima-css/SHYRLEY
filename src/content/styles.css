@@ -1697,15 +1697,15 @@ img.sy-ocr-photo-highlight{outline:2px solid #d64480!important;outline-offset:2p
 #sy-toast { transform: translateX(115%); transition: opacity .3s ease, transform .42s cubic-bezier(.32,.72,0,1); }
 #sy-toast.sy-toast-show { transform: none; }
 /* Efecto Dock: el botón bajo el puntero crece y sus vecinos un poco */
-.shyrley-copilot-widget :is(.sy-tool-row, .sy-eq-addbar, .sy-type-chips) > button { transition: transform .18s cubic-bezier(.32,.72,0,1), background .2s, border-color .2s; transform-origin: bottom center; }
-.shyrley-copilot-widget :is(.sy-tool-row, .sy-eq-addbar, .sy-type-chips) > button:hover { transform: translateY(-2px) scale(1.12); position: relative; z-index: 2; }
-.shyrley-copilot-widget :is(.sy-tool-row, .sy-eq-addbar, .sy-type-chips) > button:has(+ button:hover),
-.shyrley-copilot-widget :is(.sy-tool-row, .sy-eq-addbar, .sy-type-chips) > button:hover + button { transform: scale(1.05); }
-.shyrley-copilot-widget :is(.sy-tool-row, .sy-eq-addbar, .sy-type-chips) > button:active { transform: scale(.94); }
+.shyrley-copilot-widget :is(.sy-eq-addbar, .sy-type-chips) > button { transition: transform .18s cubic-bezier(.32,.72,0,1), background .2s, border-color .2s; transform-origin: bottom center; }
+.shyrley-copilot-widget :is(.sy-eq-addbar, .sy-type-chips) > button:hover { transform: translateY(-2px) scale(1.12); position: relative; z-index: 2; }
+.shyrley-copilot-widget :is(.sy-eq-addbar, .sy-type-chips) > button:has(+ button:hover),
+.shyrley-copilot-widget :is(.sy-eq-addbar, .sy-type-chips) > button:hover + button { transform: scale(1.05); }
+.shyrley-copilot-widget :is(.sy-eq-addbar, .sy-type-chips) > button:active { transform: scale(.94); }
 @media (prefers-reduced-motion: reduce) {
   #sy-auth-modal, #tpl-settings, #sy-sac-panel:popover-open { animation: none; }
   #sy-toast { transition: none; }
-  .shyrley-copilot-widget :is(.sy-tool-row, .sy-eq-addbar, .sy-type-chips) > button { transition: none; transform: none !important; }
+  .shyrley-copilot-widget :is(.sy-eq-addbar, .sy-type-chips) > button { transition: none; transform: none !important; }
 }
 
 /* ===== Botones de envío y cierre: fondo translúcido y borde fino (estilo anterior), con color propio ===== */
@@ -1753,3 +1753,13 @@ img.sy-ocr-photo-highlight{outline:2px solid #d64480!important;outline-offset:2p
 .shyrley-copilot-widget #shy-status { min-height: 0; margin-top: 4px; padding-top: 2px; padding-bottom: 2px; }
 .shyrley-copilot-widget #shy-actions { margin-top: 4px; }
 .shyrley-copilot-widget #shy-actions .shy-btn { min-height: 26px; padding-top: 2px; padding-bottom: 2px; }
+#sy-template-assist .sy-eq-addbar .sy-eq-add { animation: lcRowIn .32s cubic-bezier(.32,.72,0,1) backwards; }
+#sy-template-assist .sy-eq-addbar .sy-eq-add:nth-child(2) { animation-delay: .04s; }
+#sy-template-assist .sy-eq-addbar .sy-eq-add:nth-child(3) { animation-delay: .08s; }
+#sy-template-assist .sy-eq-addbar .sy-eq-add:nth-child(4) { animation-delay: .12s; }
+@media (prefers-reduced-motion: reduce) { #sy-template-assist .sy-eq-addbar .sy-eq-add { animation: none; } }
+
+/* Confirmación de "Cerrar ya": mismo sitio y tamaño; "Sí" queda donde estaba "Cerrar ya" */
+.shyrley-copilot-widget #shy-confirm { grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.shyrley-copilot-widget #shy-confirm-text { display: none; }
+.shyrley-copilot-widget #shy-confirm .shy-btn { min-height: 26px; margin: 0; padding: 2px; width: 100%; }

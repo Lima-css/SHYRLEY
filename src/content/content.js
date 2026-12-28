@@ -3929,15 +3929,12 @@
     const conf = Boolean(f && closurePendingConfirmation && closurePendingConfirmation.ticket === f.ticketnum && Date.now() - closurePendingConfirmation.at < 6000 &&
       shyIsComplete(f) && f.state !== 'closing' && f.state !== 'closed');
     if (!conf) closurePendingConfirmation = null;
-    $('shy-confirm').style.display = conf ? 'flex' : 'none';
+    $('shy-confirm').style.display = conf ? 'grid' : 'none';
     $('shy-actions').style.display = conf ? 'none' : 'flex';
-    // La confirmación ya tiene su propia pregunta: ocultar el estado
-    // temporalmente evita mostrar dos veces «¿Cerrar #ticket?».
-    // Al aceptar, cancelar o caducar vuelve a mostrarse el estado normal.
-    $('shy-status').style.display = conf ? 'none' : '';
-    if (conf) {
-      $('shy-confirm-text').textContent = `¿Cerrar #${f.ticketnum}?`;
-    }
+    // La pregunta sale en la línea de estado, sin mover nada: así "Sí" queda justo donde estaba
+    // "Cerrar ya" y se puede cerrar con dos clics en el mismo sitio.
+    $('shy-status').style.display = '';
+    if (conf) $('shy-status').textContent = `¿Cerrar #${f.ticketnum}?`;
 
     shyAutoSize($('shy-obs'));
   }
@@ -4383,13 +4380,19 @@
     if (!current || !f?.ticketnum) return false;
     const name = tplGetName();
     return TPL_DEFS.some(({ key }) =>
-      current === tplBuild(key, f.ticketnum, name).trim()
+      current === tplBuild(key, f.ticketnum, name).trim() || current === tplCompact(tplBuild(key, f.ticketnum, name)).trim()
     );
   }
 
   // Al entrar el ticket, reconoce el tipo (Servicio/Submotivo) y deja la plantilla
   // correspondiente DENTRO del editor. Respeta las ediciones manuales y evita
   // conservar un formato PEXT de una prueba anterior al abrir Reenvío de señal.
+  // La vista previa solo muestra lo completado: sin líneas en blanco ni rótulos vacíos.
+  // Cada línea aparece cuando se llena su campo.
+  function tplCompact(text) {
+    return String(text || '').split('\n').filter(line => line.trim() && !/^[^:\n]{2,45}:\s*$/.test(line)).join('\n');
+  }
+
   function tplAutoFill(f) {
     if (!f || f.motivo === 'irrelevante' || f.obsEdited || f.state === 'closed' || f.state === 'closing') return;
     const isPreviousGenerated = tplIsKnownGeneratedText(f);
@@ -4398,7 +4401,7 @@
     const key = tplResolvedKey(f);
     if (!key) return;
 
-    const text = tplBuild(key, f.ticketnum, name, (key.startsWith('pext_ftth_') || key === 'mantto') ? tplCollectText(f.ticketnum) : '');
+    const text = tplCompact(tplBuild(key, f.ticketnum, name, (key.startsWith('pext_ftth_') || key === 'mantto') ? tplCollectText(f.ticketnum) : ''));
     if (text && text !== f.obs) {
       f.obs = text; f.obsAuto = true; f.obsDirty = true;
       shySaveDraft(f); f.updated = Date.now(); shySave();
@@ -5837,23 +5840,6 @@
               <button type="button" class="shy-btn shy-btn-cancel" id="tpl-set-reset">↩️ Restaurar</button>
             </div>
           </div>
-          <div class="shy-label">Tipo de cierre</div>
-          <div class="shy-group">
-            <button class="shy-opt" id="shy-completado">🌸 Completado</button>
-            <button class="shy-opt" id="shy-irrelevante">🍃 Irrelevante</button>
-          </div>
-
-          <div id="sy-rejection-wrap" class="sy-rejection-wrap" style="display:none">
-            <label for="sy-rejection-reason">Motivo de rechazo</label>
-            <div class="sy-rejection-row">
-              <select id="sy-rejection-reason" aria-label="Motivo de rechazo"></select>
-              <button type="button" id="sy-rejection-delete" class="sy-rejection-delete" style="display:none" title="Eliminar motivo personalizado" aria-label="Eliminar motivo personalizado">×</button>
-            </div>
-            <div id="sy-rejection-new-wrap" class="sy-rejection-row" style="display:none">
-              <input id="sy-rejection-new" maxlength="180" placeholder="Escribe un motivo nuevo" />
-              <button type="button" id="sy-rejection-add" class="shy-btn">Guardar</button>
-            </div>
-          </div>
           <section id="sy-template-assist" hidden>
             <div id="sy-template-fallback-wrap"><label class="shy-label" for="sy-template-fallback">Plantilla / motivo</label><select class="tpl-select" id="sy-template-fallback"><option value="">Usar motivo detectado automáticamente</option></select><small class="sy-template-detected" id="sy-template-detected" aria-live="polite"></small></div>
             <div id="sy-template-fields" hidden></div>
@@ -5897,6 +5883,23 @@
             </div>
           </div>
           <div class="shy-label">Plantilla</div>
+          <div class="shy-label">Tipo de cierre</div>
+          <div class="shy-group">
+            <button class="shy-opt" id="shy-completado">🌸 Completado</button>
+            <button class="shy-opt" id="shy-irrelevante">🍃 Irrelevante</button>
+          </div>
+
+          <div id="sy-rejection-wrap" class="sy-rejection-wrap" style="display:none">
+            <label for="sy-rejection-reason">Motivo de rechazo</label>
+            <div class="sy-rejection-row">
+              <select id="sy-rejection-reason" aria-label="Motivo de rechazo"></select>
+              <button type="button" id="sy-rejection-delete" class="sy-rejection-delete" style="display:none" title="Eliminar motivo personalizado" aria-label="Eliminar motivo personalizado">×</button>
+            </div>
+            <div id="sy-rejection-new-wrap" class="sy-rejection-row" style="display:none">
+              <input id="sy-rejection-new" maxlength="180" placeholder="Escribe un motivo nuevo" />
+              <button type="button" id="sy-rejection-add" class="shy-btn">Guardar</button>
+            </div>
+          </div>
           <button type="button" class="sy-preview-toggle" id="sy-preview-toggle" aria-expanded="true" aria-controls="shy-obs">Texto de la plantilla</button>
           <textarea class="shy-obs" id="shy-obs" rows="4" maxlength="1024" placeholder="Plantilla…"></textarea>
           <div class="shy-tpl-actions">
