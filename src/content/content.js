@@ -5903,8 +5903,8 @@
             <button class="shy-btn shy-btn-send" id="shy-send-tpl" title="Envía la plantilla y después el aviso de 3 minutos">📤 Enviar plantilla + 3 min</button>
             <button class="shy-btn shy-btn-copy" id="shy-copy-tpl" title="Copia la plantilla al portapapeles">📋 Copiar</button>
           <button class="shy-btn shy-btn-ask" id="shy-ask" title="Envía: ¿Tiene alguna consulta adicional? De no responder en 3 min... y empieza el conteo">💬 Consulta · 3 min</button>
-          </div>
           <button type="button" class="shy-btn shy-btn-ask" id="shy-one-moment" title="Envía un momento al chat del técnico">un momento</button>
+          </div>
           <div class="shy-status" id="shy-status"></div>
           <div class="shy-actions" id="shy-actions">
             <button class="shy-btn shy-btn-close" id="shy-close">Cerrar ya</button>
