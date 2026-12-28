@@ -788,7 +788,7 @@
 
 .shy-pending:empty { display: none; }
 .shy-pending { margin-top: 6px; display: flex; flex-direction: column; gap: 3px; }
-.shy-pend-row {
+.shy-pending-item {
   display: flex;
   justify-content: space-between;
   gap: 6px;
@@ -1593,3 +1593,150 @@ img.sy-ocr-photo-highlight{outline:2px solid #d64480!important;outline-offset:2p
 /* Historial SAC: panel fijo abajo (sin arrastrar), tabla en shadow DOM (portado de Lucario). */
 #sy-sac-panel .sy-sac-handle{cursor:default;grid-template-columns:28px minmax(0,1fr) 27px}
 #sy-sac-panel #sy-sac-table-wrap[hidden]{display:none}
+
+
+/* ===== Mejora visual del panel: menos cajas, iconos, jerarquía de botones y menos altura ===== */
+/* 1. Un solo contorno en los equipos */
+#sy-template-assist .sy-tpl-equipment-group { border: 0; border-top: 1px solid rgba(129,212,238,.18); border-radius: 0; padding: 6px 0 0; margin: 8px 0 0; }
+#sy-template-assist .sy-tpl-equipment-group > legend { padding: 0 8px 0 0; }
+#sy-template-assist .sy-auth-equipment-row { border: 0; background: rgba(255,255,255,.035); border-radius: 10px; padding: 8px; }
+
+/* 2. Icono de escáner dibujado en lugar del emoji */
+.shyrley-copilot-widget button.sy-template-ocr[aria-label^="Escanear"] { font-size: 0 !important; display: inline-flex; align-items: center; justify-content: center; min-height: 30px; }
+.shyrley-copilot-widget button.sy-template-ocr[aria-label^="Escanear"]::before { content: ""; width: 17px; height: 17px; background: #9edff7; -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%208V5a1%201%200%200%201%201-1h3M16%204h3a1%201%200%200%201%201%201v3M20%2016v3a1%201%200%200%201-1%201h-3M8%2020H5a1%201%200%200%201-1-1v-3M4%2012h16%22/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%208V5a1%201%200%200%201%201-1h3M16%204h3a1%201%200%200%201%201%201v3M20%2016v3a1%201%200%200%201-1%201h-3M8%2020H5a1%201%200%200%201-1-1v-3M4%2012h16%22/%3E%3C/svg%3E") center/contain no-repeat; }
+
+/* 3. Un solo botón principal; el resto, suaves */
+.shyrley-copilot-widget #shy-send-tpl { background: linear-gradient(135deg,#1d8fd1,#2563eb); border-color: #6cc4ff; color: #fff; box-shadow: 0 4px 14px rgba(37,99,235,.35); }
+.shyrley-copilot-widget #shy-copy-tpl, .shyrley-copilot-widget #shy-ask { background: transparent; border: 1px solid rgba(129,212,238,.35); color: #cfe9fb; box-shadow: none; }
+.shyrley-copilot-widget #shy-close { background: transparent; border: 1px solid rgba(255,184,77,.55); color: #ffd8a0; box-shadow: none; }
+.shyrley-copilot-widget #shy-cancel { background: transparent; border: 1px solid transparent; color: #ff9fb0; box-shadow: none; }
+
+/* 4. EMTA, ONT, Deco y Repetidor en una sola fila, con icono */
+#sy-template-assist .sy-eq-addbar { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); }
+#sy-template-assist .sy-eq-addbar .sy-eq-add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 44px; padding: 5px 2px; font-size: 10px; white-space: nowrap; }
+#sy-template-assist .sy-eq-addbar .sy-eq-add::before { content: ""; width: 16px; height: 16px; background: currentColor; }
+#sy-template-assist .sy-eq-addbar .sy-eq-add:nth-child(1)::before { -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2015a10%2010%200%200%201%2014%200M8.5%2018a5%205%200%200%201%207%200M12%2021h.01M4%204h16v6H4z%22/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2015a10%2010%200%200%201%2014%200M8.5%2018a5%205%200%200%201%207%200M12%2021h.01M4%204h16v6H4z%22/%3E%3C/svg%3E") center/contain no-repeat; }
+#sy-template-assist .sy-eq-addbar .sy-eq-add:nth-child(2)::before { -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2014h18v6H3zM7%2017h.01M11%2017h.01M8%2014%206%205M16%2014l2-9%22/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2014h18v6H3zM7%2017h.01M11%2017h.01M8%2014%206%205M16%2014l2-9%22/%3E%3C/svg%3E") center/contain no-repeat; }
+#sy-template-assist .sy-eq-addbar .sy-eq-add:nth-child(3)::before { -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%208h18v10H3zM8%2021h8M9%204l3%204%203-4%22/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%208h18v10H3zM8%2021h8M9%204l3%204%203-4%22/%3E%3C/svg%3E") center/contain no-repeat; }
+#sy-template-assist .sy-eq-addbar .sy-eq-add:nth-child(4)::before { -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%2012h.01M8.5%208.5a5%205%200%200%200%200%207M15.5%208.5a5%205%200%200%201%200%207M5.6%205.6a9%209%200%200%200%200%2012.8M18.4%205.6a9%209%200%200%201%200%2012.8%22/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%2012h.01M8.5%208.5a5%205%200%200%200%200%207M15.5%208.5a5%205%200%200%201%200%207M5.6%205.6a9%209%200%200%200%200%2012.8M18.4%205.6a9%209%200%200%201%200%2012.8%22/%3E%3C/svg%3E") center/contain no-repeat; }
+
+/* 5. Texto de la plantilla más legible */
+.shyrley-copilot-widget .shy-card textarea#shy-obs, .shyrley-copilot-widget textarea#shy-obs { font-size: 12px; line-height: 1.55; padding: 10px 11px; }
+
+/* 6. Menos altura: texto plegable y "Tipo de cierre" compacto */
+.sy-preview-toggle { display: flex; align-items: center; gap: 6px; width: 100%; margin-top: 8px; padding: 3px 0; background: none; border: 0; color: #9edff7; font: 700 10.5px/1.3 system-ui,sans-serif; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+.sy-preview-toggle::after { content: "▾"; margin-left: auto; font-size: 13px; }
+.sy-preview-toggle[aria-expanded="false"]::after { content: "▸"; }
+.sy-preview-toggle:focus-visible { outline: 2px solid #81d4ee; outline-offset: 1px; }
+.shyrley-copilot-widget textarea#shy-obs.sy-preview-off { display: none; }
+.shyrley-copilot-widget .shy-opt { min-height: 28px; padding-top: 4px; padding-bottom: 4px; }
+#sy-template-assist .sy-auth-equipment-row > button[aria-label="Quitar este equipo"] { grid-column: 1 / -1; }
+
+/* ===== Panel compacto: menos altura sin quitar funciones ===== */
+.shyrley-copilot-widget .sy-header { padding-top: 6px; padding-bottom: 6px; }
+.shyrley-copilot-widget .sy-tool-row { padding-top: 5px; padding-bottom: 5px; }
+.shyrley-copilot-widget .sy-tool-btn { min-height: 24px; height: 24px; padding-top: 0; padding-bottom: 0; }
+.shyrley-copilot-widget .sy-toa-status { min-height: 0; padding-top: 3px; padding-bottom: 3px; margin-top: 5px; }
+.shyrley-copilot-widget .sy-toa-lines { display: flex; flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 6px; }
+.shyrley-copilot-widget #sy-toa-refresh { width: 22px; height: 22px; min-height: 0; }
+.shyrley-copilot-widget #sy-template-assist .shy-label { margin-top: 5px; margin-bottom: 2px; }
+.shyrley-copilot-widget #sy-template-assist .tpl-select { min-height: 26px; height: 28px; padding-top: 2px; padding-bottom: 2px; }
+.shyrley-copilot-widget .sy-template-detected { display: block; margin: 1px 0 0; line-height: 1.2; }
+.shyrley-copilot-widget #sy-template-assist .sy-eq-addbar .sy-eq-add { min-height: 36px; padding: 3px 2px; gap: 2px; }
+.shyrley-copilot-widget .sy-auth-wrap, .shyrley-copilot-widget #sy-auth-open { margin-top: 5px; }
+.shyrley-copilot-widget #sy-auth-open { min-height: 26px; padding-top: 3px; padding-bottom: 3px; }
+/* "Completado / Irrelevante" se entienden solos: el rótulo queda para lectores de pantalla */
+.shyrley-copilot-widget #shy-card > .shy-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.shyrley-copilot-widget #shy-card > .shy-group { margin-top: 6px; }
+.shyrley-copilot-widget .sy-preview-toggle { margin-top: 4px; padding: 1px 0; }
+.shyrley-copilot-widget textarea#shy-obs { font-size: 11.5px; line-height: 1.4; padding: 7px 9px; margin-top: 2px; }
+/* Enviar · Copiar · 3 min en una fila */
+.shyrley-copilot-widget .shy-tpl-actions { display: grid; grid-template-columns: 1.25fr .8fr 1.25fr; gap: 5px; margin-top: 6px; }
+.shyrley-copilot-widget .shy-tpl-actions .shy-btn { margin: 0; min-height: 30px; padding: 4px 2px; font-size: 10.5px; white-space: nowrap; }
+.shyrley-copilot-widget #shy-status { margin-top: 6px; padding-top: 3px; padding-bottom: 3px; }
+.shyrley-copilot-widget #shy-actions { margin-top: 6px; }
+.shyrley-copilot-widget #shy-actions .shy-btn { min-height: 28px; padding-top: 3px; padding-bottom: 3px; }
+
+/* ===== Cambio de plan: tipo de equipo con botones y nota de lo escaneado ===== */
+.shyrley-copilot-widget .sy-type-chips { grid-column: 1 / -1; order: -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 5px; }
+#sy-template-assist .sy-type-chips button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 36px; padding: 3px 2px; border: 1px solid #3b627e; border-radius: 7px; background: #182e43; color: #e8f3ff; font: 700 10px/1.3 system-ui,sans-serif; cursor: pointer; white-space: nowrap; }
+#sy-template-assist .sy-type-chips button::before { content: ""; width: 16px; height: 16px; background: currentColor; }
+#sy-template-assist .sy-type-chips button[aria-pressed="true"] { background: #1b6f8f; border-color: #81d4ee; color: #fff; }
+#sy-template-assist .sy-type-chips button[data-value="EMTA"]::before { -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2015a10%2010%200%200%201%2014%200M8.5%2018a5%205%200%200%201%207%200M12%2021h.01M4%204h16v6H4z%22/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2015a10%2010%200%200%201%2014%200M8.5%2018a5%205%200%200%201%207%200M12%2021h.01M4%204h16v6H4z%22/%3E%3C/svg%3E") center/contain no-repeat; }
+#sy-template-assist .sy-type-chips button[data-value="ONT"]::before { -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2014h18v6H3zM7%2017h.01M11%2017h.01M8%2014%206%205M16%2014l2-9%22/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2014h18v6H3zM7%2017h.01M11%2017h.01M8%2014%206%205M16%2014l2-9%22/%3E%3C/svg%3E") center/contain no-repeat; }
+#sy-template-assist .sy-type-chips button[data-value="DECO"]::before { -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%208h18v10H3zM8%2021h8M9%204l3%204%203-4%22/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%208h18v10H3zM8%2021h8M9%204l3%204%203-4%22/%3E%3C/svg%3E") center/contain no-repeat; }
+#sy-template-assist .sy-type-chips button[data-value="REPETIDOR"]::before { -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%2012h.01M8.5%208.5a5%205%200%200%200%200%207M15.5%208.5a5%205%200%200%201%200%207M5.6%205.6a9%209%200%200%200%200%2012.8M18.4%205.6a9%209%200%200%201%200%2012.8%22/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%2012h.01M8.5%208.5a5%205%200%200%200%200%207M15.5%208.5a5%205%200%200%201%200%207M5.6%205.6a9%209%200%200%200%200%2012.8M18.4%205.6a9%209%200%200%201%200%2012.8%22/%3E%3C/svg%3E") center/contain no-repeat; }
+/* Sin tipo elegido: solo las cuatro opciones ("Quitar" queda si hay más de una fila) */
+#sy-template-assist .sy-auth-equipment-row.sy-unpicked > :not(.sy-type-chips):not(button[aria-label="Quitar este equipo"]) { display: none !important; }
+#sy-template-assist .sy-auth-equipment-row.sy-unpicked:only-child > button[aria-label="Quitar este equipo"] { display: none !important; }
+.shyrley-copilot-widget .sy-scan-note { grid-column: 1 / -1; order: -2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font: 600 10.5px/1.3 system-ui,sans-serif; color: #9edff7; }
+#sy-template-assist .sy-type-chips button[aria-pressed="true"] { background: #1b6f8f; border-color: #81d4ee; color: #fff; }
+/* Las cuatro opciones van siempre arriba; debajo, el serial con el escáner */
+#sy-template-assist .sy-auth-equipment-row:has(>.sy-type-chips) > .sy-type-chips { grid-row: 1; }
+#sy-template-assist .sy-auth-equipment-row:not([data-role]):has(>.sy-type-chips):has(>.sy-template-ocr) > input[aria-label="Serie o MAC"] { grid-row: 2; }
+#sy-template-assist .sy-auth-equipment-row:not([data-role]):has(>.sy-type-chips) > .sy-template-ocr { grid-row: 2; }
+
+/* ===== Animaciones del panel: opciones en cascada, selección, campos y notas ===== */
+@keyframes lcSelected { 0% { transform: scale(.92); } 60% { transform: scale(1.05); } 100% { transform: none; } }
+#sy-template-assist .sy-type-chips button { animation: lcRowIn .32s cubic-bezier(.32,.72,0,1) backwards; transition: background .2s, border-color .2s, transform .12s; }
+#sy-template-assist .sy-type-chips button:nth-child(2) { animation-delay: .04s; }
+#sy-template-assist .sy-type-chips button:nth-child(3) { animation-delay: .08s; }
+#sy-template-assist .sy-type-chips button:nth-child(4) { animation-delay: .12s; }
+#sy-template-assist .sy-type-chips button[aria-pressed="true"] { animation: lcSelected .3s cubic-bezier(.32,.72,0,1); }
+#sy-template-assist .sy-type-chips button:active, #sy-template-assist .sy-eq-addbar .sy-eq-add:active { transform: scale(.94); }
+#sy-template-assist .sy-auth-equipment-row:not(.sy-unpicked) > :not(.sy-type-chips) { animation: lcRowIn .3s cubic-bezier(.32,.72,0,1) backwards; }
+.shyrley-copilot-widget textarea#shy-obs:not(.sy-preview-off) { animation: lcRowIn .25s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  #sy-template-assist .sy-type-chips button, #sy-template-assist .sy-auth-equipment-row > *, .shyrley-copilot-widget textarea#shy-obs { animation: none !important; transition: none !important; }
+}
+
+/* ===== Animaciones estilo macOS ===== */
+@keyframes lcSheet { from { opacity: 0; transform: translateY(-14px) scaleY(.96); } to { opacity: 1; transform: none; } }
+@keyframes lcPop { from { opacity: 0; transform: scale(.92); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+/* Hojas y ventanas emergentes */
+#sy-auth-modal { animation: lcSheet .34s cubic-bezier(.32,.72,0,1); transform-origin: top center; }
+#tpl-settings { animation: lcSheet .3s cubic-bezier(.32,.72,0,1); transform-origin: top center; }
+#sy-sac-panel:popover-open { animation: lcPop .28s cubic-bezier(.32,.72,0,1); transform-origin: bottom left; }
+/* Aviso como las notificaciones de macOS: entra desde la derecha */
+#sy-toast { transform: translateX(115%); transition: opacity .3s ease, transform .42s cubic-bezier(.32,.72,0,1); }
+#sy-toast.sy-toast-show { transform: none; }
+/* Efecto Dock: el botón bajo el puntero crece y sus vecinos un poco */
+.shyrley-copilot-widget :is(.sy-tool-row, .sy-eq-addbar, .sy-type-chips) > button { transition: transform .18s cubic-bezier(.32,.72,0,1), background .2s, border-color .2s; transform-origin: bottom center; }
+.shyrley-copilot-widget :is(.sy-tool-row, .sy-eq-addbar, .sy-type-chips) > button:hover { transform: translateY(-2px) scale(1.12); position: relative; z-index: 2; }
+.shyrley-copilot-widget :is(.sy-tool-row, .sy-eq-addbar, .sy-type-chips) > button:has(+ button:hover),
+.shyrley-copilot-widget :is(.sy-tool-row, .sy-eq-addbar, .sy-type-chips) > button:hover + button { transform: scale(1.05); }
+.shyrley-copilot-widget :is(.sy-tool-row, .sy-eq-addbar, .sy-type-chips) > button:active { transform: scale(.94); }
+@media (prefers-reduced-motion: reduce) {
+  #sy-auth-modal, #tpl-settings, #sy-sac-panel:popover-open { animation: none; }
+  #sy-toast { transition: none; }
+  .shyrley-copilot-widget :is(.sy-tool-row, .sy-eq-addbar, .sy-type-chips) > button { transition: none; transform: none !important; }
+}
+
+/* ===== Botones de envío y cierre: fondo translúcido y borde fino (estilo anterior), con color propio ===== */
+.shyrley-copilot-widget :is(#shy-send-tpl,#shy-copy-tpl,#shy-ask,#shy-close,#shy-cancel) { border-radius: 10px; box-shadow: inset 0 1px 0 rgba(255,255,255,.1); }
+.shyrley-copilot-widget :is(#shy-send-tpl,#shy-copy-tpl,#shy-ask,#shy-close,#shy-cancel):hover:not(:disabled) { filter: brightness(1.18); }
+.shyrley-copilot-widget #shy-send-tpl { color: #c9ecff; border: 1px solid rgba(40,212,255,.5); background: linear-gradient(180deg, rgba(40,212,255,.2), rgba(59,123,255,.1)); }
+.shyrley-copilot-widget #shy-copy-tpl { color: #e6d8ff; border: 1px solid rgba(167,123,255,.5); background: linear-gradient(180deg, rgba(167,123,255,.2), rgba(124,58,237,.1)); }
+.shyrley-copilot-widget #shy-ask { color: #ffe0b0; border: 1px solid rgba(255,184,77,.5); background: linear-gradient(180deg, rgba(255,184,77,.2), rgba(217,119,6,.1)); }
+.shyrley-copilot-widget #shy-close { color: #c8fbe6; border: 1px solid rgba(61,220,151,.5); background: linear-gradient(180deg, rgba(61,220,151,.2), rgba(24,199,180,.1)); }
+.shyrley-copilot-widget #shy-cancel { color: #ffb8c6; border: 1px solid rgba(255,107,129,.5); background: linear-gradient(180deg, rgba(255,107,129,.2), rgba(159,18,57,.1)); }
+/* "Enviar plantilla + 3 min" ocupa su propia fila; debajo, Copiar y Consulta */
+.shyrley-copilot-widget .shy-tpl-actions { grid-template-columns: 1fr 1.4fr; }
+.shyrley-copilot-widget .shy-tpl-actions #shy-send-tpl { grid-column: 1 / -1; font-size: 11.5px; }
+/* Segunda fila: "Consulta · 3 min" a la izquierda y "Copiar" a la derecha */
+.shyrley-copilot-widget .shy-tpl-actions { grid-template-columns: 1.4fr 1fr; }
+.shyrley-copilot-widget .shy-tpl-actions #shy-ask { order: 1; }
+.shyrley-copilot-widget .shy-tpl-actions #shy-copy-tpl { order: 2; }
+
+@keyframes lcRowIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ===== Tema claro de Shyrley: mismo estilo, con texto oscuro para que se lea ===== */
+.shyrley-copilot-widget #shy-send-tpl { color: #0b4a6f !important; border: 1px solid rgba(14,116,144,.55) !important; background: linear-gradient(180deg, rgba(56,189,248,.28), rgba(59,130,246,.16)) !important; }
+.shyrley-copilot-widget #shy-copy-tpl { color: #4c1d95 !important; border: 1px solid rgba(124,58,237,.5) !important; background: linear-gradient(180deg, rgba(167,123,255,.28), rgba(124,58,237,.14)) !important; }
+.shyrley-copilot-widget #shy-ask { color: #7c3a03 !important; border: 1px solid rgba(217,119,6,.55) !important; background: linear-gradient(180deg, rgba(255,184,77,.34), rgba(217,119,6,.14)) !important; }
+.shyrley-copilot-widget #shy-close { color: #065f46 !important; border: 1px solid rgba(5,150,105,.55) !important; background: linear-gradient(180deg, rgba(61,220,151,.3), rgba(24,199,180,.14)) !important; }
+.shyrley-copilot-widget #shy-cancel { color: #9f1239 !important; border: 1px solid rgba(225,29,72,.45) !important; background: linear-gradient(180deg, rgba(255,107,129,.24), rgba(159,18,57,.1)) !important; }
+.shyrley-copilot-widget .sy-preview-toggle, .shyrley-copilot-widget .sy-scan-note { color: #a8436b; }
+#sy-template-assist .sy-type-chips button { background: #fff5f8; color: #7a2e4d; border: 1px solid #f0a8c0; }
+#sy-template-assist .sy-type-chips button[aria-pressed="true"] { background: #d9668f; border-color: #c2527a; color: #fff; }
+.shyrley-copilot-widget button.sy-template-ocr[aria-label^="Escanear"]::before { background: #b8456f; }
