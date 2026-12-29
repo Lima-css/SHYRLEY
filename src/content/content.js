@@ -661,13 +661,16 @@
 
     const reqId = 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
     return new Promise((resolve) => {
+      // Mayor que el timeout del puente (15 s) para recibir su respuesta antes que esta.
       const timer = setTimeout(() => {
         pendingBridgeRequests.delete(reqId);
         resolve(null); // Estado desconocido: la API podria haber enviado pese al timeout.
-      }, 9500);
+      }, 17000);
 
       pendingBridgeRequests.set(reqId, (res) => {
         clearTimeout(timer);
+        // Resultado incierto (timeout del servidor): no reintentar por DOM ni reenviar.
+        if (res && res.uncertain) return resolve(null);
         const ok = Boolean(res && res.ok);
         if (ok && ticketMeta.ticketnum) {
           clearWaitingTimerOnTicketDom(ticketMeta.ticketnum);
@@ -1638,7 +1641,7 @@
   }
 
   // Enviar mensaje priorizando la API directa (/api/ticket/reply) para no tocar la caja de texto ni interrumpir al usuario
-  async function pasteAndSendSingleMessage(text, callback, forceManual = false) {
+  async function pasteAndSendSingleMessage(text, callback, forceManual = false, domFirst = false) {
     const norm = normalizeText(text);
     const isGreeting = norm.includes('hola tecnico') || norm.includes('procederemos');
     const currentTkt = getCurrentTicketNumber();
@@ -1657,17 +1660,19 @@
       }
     }
 
-    // 1. Intentar primero envío 100% silencioso por API (sin tocar el input ni el foco del usuario)
-    const apiSentFirst = await sendMessageViaApi(text, null, null, forceManual);
-    if (apiSentFirst === null) {
-      showToast('No se confirmó el envío; revisa el chat antes de reintentar', 'warning');
-      if (callback) callback(false);
-      return false; // No hacer segundo intento DOM cuando el resultado API es incierto.
-    }
-    if (apiSentFirst) {
-      clearWaitingTimerOnTicketDom(getCurrentTicketNumber());
-      if (callback) callback(true);
-      return true;
+    // 1. Envío por API (salvo domFirst: se escribe directamente en la caja del chat, como un clic manual)
+    if (!domFirst) {
+      const apiSentFirst = await sendMessageViaApi(text, null, null, forceManual);
+      if (apiSentFirst === null) {
+        showToast('No se confirmó el envío; revisa el chat antes de reintentar', 'warning');
+        if (callback) callback(false);
+        return false; // No hacer segundo intento DOM cuando el resultado API es incierto.
+      }
+      if (apiSentFirst) {
+        clearWaitingTimerOnTicketDom(getCurrentTicketNumber());
+        if (callback) callback(true);
+        return true;
+      }
     }
 
     // 2. Respaldo por DOM: verificar que el asesor no cambió de conversación.
@@ -4971,6 +4976,10 @@
       }
       container.append(bar);
     }
+    // Deco: serie que empieza con M = HFC (pide UA); cualquier otra serie = FTTH (IPTV).
+    function decoKindFromSerial(id) {
+      return /^M/.test(id) ? 'DECO HFC' : 'DECO IPTV';
+    }
     function suggest(raw) {
       const id = authIdentifier(raw);
       const mac = id.replace(/[:.\s-]/g,'');
@@ -5038,11 +5047,18 @@
       Object.keys(types).forEach(k => type.add(new Option(k,k)));
       let pinned = false;
       function update() {
-        const [detected,hits] = suggest(serial.value);
+        let [detected,hits] = suggest(serial.value);
         const zte = authRepeaterModel(serial.value);
+        const decoId = authIdentifier(serial.value);
         if (zte) {
           if (type.value !== 'REPETIDOR') pinned = false;
           type.value = 'REPETIDOR';
+        } else if (type.value.startsWith('DECO') && decoId) {
+          // En una fila de deco la serie manda, aunque el tipo se haya elegido a mano (+ Deco o fichas).
+          const kind = decoKindFromSerial(decoId);
+          if (kind !== detected) hits = [];
+          detected = kind;
+          type.value = kind;
         } else if (!pinned) {
           type.value = detected;
         }
@@ -5576,12 +5592,16 @@
       btnSendTpl.disabled = true;
       try {
         const ticketAtStart = f.ticketnum;
-        const ok = await pasteAndSendSingleMessage(txt, null, true);
+        const tTpl = Date.now();
+        const ok = await pasteAndSendSingleMessage(txt, null, true, true);
+        console.info('[LUCARIO-TIEMPO] plantilla:', Date.now() - tTpl, 'ms · enviada:', Boolean(ok));
         if (!ok) { showToast('No se pudo enviar la plantilla', 'warning'); return; }
         // Tras la plantilla se envía también el aviso de 3 min, solo si se sigue en el mismo chat.
         const still = String(lcCurrentTicket()) === String(ticketAtStart) && f.state !== 'closing' && f.state !== 'closed';
         if (!still) { showToast('Plantilla enviada. Cambiaste de chat: el aviso de 3 min no se envió.', 'warning'); return; }
-        const asked = await pasteAndSendSingleMessage(CLOSURE_CONFIRMATION_PROMPT, null, true);
+        const tAsk = Date.now();
+        const asked = await pasteAndSendSingleMessage(CLOSURE_CONFIRMATION_PROMPT, null, true, true);
+        console.info('[LUCARIO-TIEMPO] aviso 3 min:', Date.now() - tAsk, 'ms · enviado:', Boolean(asked));
         if (asked) shyStartTimer(f);
         showToast(asked ? 'Plantilla y aviso de 3 min enviados' : 'Plantilla enviada, pero falló el aviso de 3 min', asked ? 'info' : 'warning');
       } finally {
@@ -5637,7 +5657,7 @@
       btnAsk.disabled = true;
       try {
         const ticketAtStart = f.ticketnum;
-        const ok = await pasteAndSendSingleMessage(CLOSURE_CONFIRMATION_PROMPT, null, true);
+        const ok = await pasteAndSendSingleMessage(CLOSURE_CONFIRMATION_PROMPT, null, true, true);
         if (ok && f.ticketnum === ticketAtStart) shyStartTimer(f);
         else showToast('No se pudo enviar el aviso', 'warning');
       } finally {
