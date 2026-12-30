@@ -5070,8 +5070,10 @@
         options.forEach(k => model.add(new Option(k,k)));
         model.add(new Option('Modelo sin identificar','SIN IDENTIFICAR'));
         if (repeater) model.value = repeater;
-        else if (type.value === 'REPETIDOR' && options.includes(previousModel)) model.value = previousModel;
         else if (detected === type.value && hits.length === 1) model.value = hits[0];
+        // Conserva el modelo elegido a mano si sigue siendo válido (antes solo en REPETIDOR:
+        // al editar la serie o cambiar de fila se borraba y la plantilla pedía modelo otra vez).
+        else if (previousModel && options.includes(previousModel)) model.value = previousModel;
         if (detected === type.value && hits.length > 1) model.options[0].text = 'Posibles: '+hits.join(' / ');
         inlineSacActions?.update(type);
         row.lcSyncChips?.();
@@ -5150,6 +5152,8 @@
         const lines = [];
         for (const row of rows.children) {
           if (blankRow(row)) continue;
+          // Fila extra totalmente vacía (+ Agregar sin llenar) no bloquea la generación.
+          if (!plantillas && rows.children.length > 1 && ![...row.children].slice(0,4).some(el => String(el.value || '').trim())) continue;
           const [serial,ua,type,model] = row.children;
           const deco = type.value.startsWith('DECO');
           const idField = type.value === 'DECO HFC' ? ua : serial;
