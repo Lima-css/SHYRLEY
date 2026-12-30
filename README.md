@@ -1,31 +1,29 @@
-# SHYRLEY V8 — Asistente de gestión de tickets
+# SHYRLEY
 
-Extensión para Chrome/Edge que integra atención de tickets, respuestas basadas en submotivos y evidencias, plantillas de gestión, códigos de autorización y cierre manual o temporizado.
+Extensión de Chrome y Edge (Manifest V3) para la gestión de tickets en Claro Laraigo: plantillas por Servicio y Submotivo, escaneo OCR de etiquetas, códigos de autorización y cierre manual o temporizado.
 
-## Instalación
+## ✨ Funciones
 
-1. Extraer el archivo ZIP.
-2. Abrir `chrome://extensions` o `edge://extensions` y activar el modo desarrollador.
-3. Elegir **Cargar descomprimida** y seleccionar la carpeta `SHYRLEY_V8`.
-4. Abrir Laraigo y configurar el nombre del asesor. El código de asesor inicial es `E760465` (editable).
+- Plantillas por combinación de Servicio y Submotivo, con editor integrado.
+- Envío y copia de la plantilla, con aviso de 3 minutos.
+- Escaneo OCR de serie y MAC desde una captura del chat o de la etiqueta del equipo.
+- Autocompletado de equipos (EMTA, ONT, deco, repetidor) y derivación PEXT.
+- Códigos de autorización con secuencia diaria y ajuste manual del contador.
+- Convertidor EMTA (C MAC → MTA y WAN) e historial SAC en solo consulta.
+- Cierre con confirmación, o automático tras el temporizador.
 
-## Funciones principales
+## 📦 Instalación
 
-- Escaneo de tickets y respuestas automáticas del técnico según el submotivo.
-- Plantillas por combinación de Servicio + Submotivo, con editor integrado.
-- Derivación PEXT FTTH: completar Técnico, Contrata, RPC TEC disponible y OBS según el tipo de derivación.
-- Reenvío de señal: autorización con SN/MAC, motivo, secuencia diaria y opción de anular.
-- Numeración de códigos por fecha de Perú, reinicio y ajuste manual del contador.
-- Envío y copia de plantilla, temporizador de 3 minutos y cierre.
-- Simulador avanzado en `simulador.html` para pruebas sin tickets reales.
+1. Descarga el proyecto con **Code → Download ZIP** y extrae el archivo, o clona el repositorio.
+2. Abre `chrome://extensions` (Chrome) o `edge://extensions` (Edge).
+3. Activa **Modo de desarrollador**.
+4. Elige **Cargar descomprimida** y selecciona la carpeta que contiene `manifest.json`.
+5. Abre Laraigo con una sesión autorizada y completa tu nombre y código de asesor la primera vez.
 
-El panel utiliza el botón **Pausar/Auto-atender** para indicar el estado; no muestra la etiqueta redundante «Vigilando».
+## 🧪 Pruebas
 
-## Documentación
+Antes de usarla en un entorno real, prueba el flujo en el simulador local (`simulador.html`) con datos de prueba.
 
-- `docs/COMPARACION_FUNCIONES.md`: auditoría funcional y diferencias pendientes.
-- `docs/SIMULADOR.md`: guía del simulador.
+## ⚠️ Compatibilidad
 
-## Seguridad y compatibilidad
-
-No usar junto con otra extensión que responda o cierre los mismos tickets. Prueba el funcionamiento completo en el simulador antes de habilitarlo en un entorno real. La consulta automatizada de Oracle TOA no está incluida.
+No la uses junto con otra extensión que responda o cierre los mismos tickets.
